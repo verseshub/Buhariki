@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#073e52">
+  <meta name="yuch-version" content="0.1.2">
+  <meta name="description" content="Бухарики — виртуальное застолье для друзей на любом расстоянии.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Бухарики — общий стол</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-glasses" aria-hidden="true">🥃🥃</div>
+        <div class="brand-name">Бухарики<span></span></div>
+      </div>
+      <div class="topbar-right">
+        <span id="connection-status" class="connection-pill offline"><i></i> Не за столом</span>
+        <button class="icon-button sound-toggle" id="sound-toggle" type="button" aria-label="Звук" title="Звук">♫</button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="welcome-screen" id="welcome-screen">
+        <div class="welcome-art-wrap">
+          <img class="welcome-art" src="assets/icon-512.png" alt="Два весёлых приятеля — символ Бухариков">
+        </div>
+        <div class="welcome-copy">
+          <div class="eyebrow">ВИРТУАЛЬНЫЙ ТРАКТИР ДЛЯ СВОИХ</div>
+          <h1>Близкие люди.<br><em>Большие расстояния.</em></h1>
+          <p>Собираемся за одним столом, даже если нас разделяют города и страны.</p>
+          <div class="welcome-actions">
+            <button class="btn btn-primary" id="create-room-open">Создать застолье</button>
+            <button class="btn btn-secondary" id="join-room-open">Присоединиться</button>
+          </div>
+          <div class="welcome-footnote">Никакой спешки. Просто хороший вечер.</div>
+        </div>
+      </section>
+
+      <section class="app-view hidden" id="app-view">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow" id="section-eyebrow">СОБИРАЕМСЯ ВМЕСТЕ</div>
+            <h1 id="section-title">Наш стол</h1>
+          </div>
+          <button class="btn btn-small btn-outline" id="invite-button" type="button">Пригласить</button>
+        </div>
+
+        <section class="tab-panel" id="panel-table">
+          <div class="room-strip" id="room-strip">
+            <div><span class="room-dot"></span><span id="room-status-text">Пока никого нет за столом</span></div>
+            <div class="room-code-display hidden" id="room-code-display">Код <b id="room-code-value">000</b></div>
+          </div>
+          <div class="table-stage" id="table-stage">
+            <div class="table-backdrop"></div>
+            <div class="table-surface">
+              <div class="table-center-dishes" aria-hidden="true"><span>🥒</span><span>🥗</span><span>🧀</span><span>🍞</span></div>
+              <div class="table-toast hidden" id="table-toast"></div>
+              <div class="table-empty" id="table-empty">
+                <div class="empty-glasses">🥂</div>
+                <h2>Стол накрыт!</h2>
+                <p>Осталось собрать друзей.</p>
+                <div class="welcome-actions compact-actions">
+                  <button class="btn btn-primary" id="table-create">Создать застолье</button>
+                  <button class="btn btn-secondary" id="table-join">Ввести код</button>
+                </div>
+              </div>
+            </div>
+            <div class="seat-layer" id="seat-layer"></div>
+            <svg class="toast-connector hidden" id="toast-connector" aria-hidden="true"><path id="toast-connector-path" d=""/></svg>
+          </div>
+          <div class="table-controls">
+            <button class="btn btn-toast" id="clink-button" type="button" disabled><span>🥃</span> Чокнуться!</button>
+            <div class="table-secondary-actions">
+              <button class="btn btn-outline" id="chat-open" type="button">Переписка</button>
+              <button class="btn btn-outline" id="add-ai-table" type="button" disabled>Позвать ИИ</button>
+            </div>
+          </div>
+          <div class="table-hint" id="table-hint">Выберите напиток и дождитесь друзей — виртуальный стол уже готов.</div>
+        </section>
+
+        <section class="tab-panel hidden" id="panel-drinks">
+          <div class="panel-intro"><p>Выбери бутылку, которая сегодня будет стоять рядом с твоей аватаркой.</p></div>
+          <div class="category-row" id="drink-categories"></div>
+          <div class="drink-grid" id="drink-grid"></div>
+          <div class="custom-drink-card">
+            <div class="custom-drink-icon">📸</div>
+            <div class="custom-drink-copy"><h3>Добавить свой напиток</h3><p>Название, фотография бутылки и подходящий бокал.</p></div>
+            <button class="btn btn-small btn-primary" id="custom-drink-open" type="button">Добавить</button>
+          </div>
+          <p class="subtle-note" id="drink-selection-note">Твой выбор появится рядом с аватаркой за общим столом.</p>
+        </section>
+
+        <section class="tab-panel hidden" id="panel-toast">
+          <div class="toast-editor-card">
+            <div class="toast-card-heading"><span class="toast-icon">🥂</span><div><h2>Предложить тост</h2><p>Скажи от души — своими словами или с нашей подсказкой.</p></div></div>
+            <label class="field-label" for="toast-text">Мой тост</label>
+            <textarea id="toast-text" rows="5" maxlength="500" placeholder="Напиши то, что хочется сказать друзьям..."></textarea>
+            <div class="toast-actions">
+              <button class="btn btn-primary" id="toast-send" type="button">Предложить тост</button>
+              <button class="btn btn-secondary" id="toast-generate" type="button">✦ Сгенерить</button>
+            </div>
+            <p class="subtle-note">«Сгенерить» подставит случайный тост в поле. Он появится за общим столом только после нажатия «Предложить тост».</p>
+          </div>
+          <div class="last-toast-card" id="last-toast-card">
+            <div class="eyebrow">ПОСЛЕДНИЙ ТОСТ</div>
+            <p class="last-toast-text" id="last-toast-text">Здесь появятся добрые слова, которыми поделятся за вашим столом.</p>
+            <div class="last-toast-author" id="last-toast-author"></div>
+          </div>
+        </section>
+
+        <section class="tab-panel hidden" id="panel-music">
+          <div class="music-room-card">
+            <div class="vinyl-wrap"><div class="vinyl"><div class="vinyl-label">Б</div></div></div>
+            <div class="music-copy"><div class="eyebrow">МУЗЫКАЛЬНАЯ ПАУЗА</div><h2 id="music-track-title">Пока пластинка ждёт</h2><p id="music-track-subtitle">Позже добавим сюда ваши любимые композиции.</p></div>
+          </div>
+          <div class="music-player">
+            <div class="music-progress"><span id="music-progress-fill"></span></div>
+            <div class="music-player-controls">
+              <button class="icon-button" id="music-prev" type="button" aria-label="Предыдущий трек">|◀</button>
+              <button class="music-play" id="music-play" type="button" aria-label="Воспроизвести">▶</button>
+              <button class="icon-button" id="music-next" type="button" aria-label="Следующий трек">▶|</button>
+            </div>
+            <label class="volume-control">Громкость <input id="music-volume" type="range" min="0" max="1" step="0.05" value="0.65"></label>
+          </div>
+          <div class="music-library-head"><div><h3>Музыкальная полка</h3><p>Композиции появятся здесь после добавления в приложение. В застолье ведущий сможет включать общую музыку.</p></div></div>
+          <div class="music-empty" id="music-empty"><span>🎵</span><p>Пока здесь тихо.<br>Скоро появятся ваши композиции.</p></div>
+          <div class="music-track-list" id="music-track-list"></div>
+          <audio id="shared-audio" preload="none"></audio>
+        </section>
+
+        <section class="tab-panel hidden" id="panel-profile">
+          <div class="profile-card">
+            <div class="profile-avatar-wrap"><img id="profile-avatar" src="assets/avatars/male-01.webp" alt="Ваша аватарка"><button class="avatar-camera" id="profile-photo-button" type="button" aria-label="Загрузить фото">📷</button></div>
+            <div class="profile-main"><div class="eyebrow">ВАШ ПРОФИЛЬ</div><input id="profile-name" class="profile-name-input" maxlength="28" value="Гость" aria-label="Ваше имя"><button class="btn btn-small btn-outline" id="profile-save" type="button">Сохранить</button></div>
+          </div>
+          <div class="avatar-picker-card"><div class="card-heading"><div><h3>Выбрать аватарку</h3><p>20 портретов в стиле Бухариков или собственное фото.</p></div></div><div class="avatar-groups"><div><div class="avatar-group-title">Мужские</div><div class="avatar-grid" id="male-avatars"></div></div><div><div class="avatar-group-title">Женские</div><div class="avatar-grid" id="female-avatars"></div></div></div></div>
+          <div class="friends-card"><div class="card-heading"><div><h2>Собутыльники</h2><p>Люди, с которыми вы уже встречались за общим столом.</p></div><span class="friends-count" id="friends-count">0</span></div><div class="friends-list" id="friends-list"><div class="empty-friends">Пока список пуст. После первой встречи здесь появятся новые знакомые.</div></div><button class="btn btn-secondary" id="add-ai-friend" type="button">🤖 Добавить ИИ в собутыльники</button></div>
+          <div class="profile-footer"><button class="btn btn-outline" id="leave-room" type="button">Покинуть застолье</button><span>Бухарики · Студия ЮЧ · 2026</span></div>
+        </section>
+      </section>
+    </main>
+
+    <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Основная навигация">
+      <button class="nav-item active" data-section="table" type="button"><span>♧</span><small>Стол</small></button>
+      <button class="nav-item" data-section="drinks" type="button"><span>♜</span><small>Напиток</small></button>
+      <button class="nav-item" data-section="toast" type="button"><span>🥂</span><small>Тост</small></button>
+      <button class="nav-item" data-section="music" type="button"><span>♫</span><small>Музыка</small></button>
+      <button class="nav-item" data-section="profile" type="button"><span>♙</span><small>Профиль</small></button>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop hidden" id="room-modal" role="dialog" aria-modal="true" aria-labelledby="room-modal-title">
+    <div class="modal-card"><button class="modal-close" data-close-modal type="button" aria-label="Закрыть">×</button><div class="eyebrow">ОБЩИЙ СТОЛ</div><h2 id="room-modal-title">Собираем друзей</h2><div id="room-modal-body"></div><p class="modal-error" id="room-modal-error" role="status"></p></div>
+  </div>
+  <div class="modal-backdrop hidden" id="custom-drink-modal" role="dialog" aria-modal="true" aria-labelledby="custom-drink-title">
+    <div class="modal-card"><button class="modal-close" data-close-modal type="button" aria-label="Закрыть">×</button><div class="eyebrow">ЛИЧНАЯ БАРНАЯ КАРТА</div><h2 id="custom-drink-title">Добавить свой напиток</h2><form id="custom-drink-form"><label class="field-label">Название<input name="name" required maxlength="40" placeholder="Например, домашняя настойка"></label><label class="field-label">Категория<select name="category"><option value="Своё">Своё</option><option>Вино</option><option>Крепкий напиток</option><option>Пиво</option><option>Коктейль</option><option>Безалкогольное</option></select></label><label class="field-label">Какой бокал?<select name="glass"><option value="shot">Рюмка</option><option value="tumbler">Низкий стакан</option><option value="wine">Винный бокал</option><option value="flute">Фужер</option><option value="beer">Кружка</option><option value="highball">Высокий стакан</option></select></label><label class="field-label">Цвет напитка<input name="color" type="color" value="#c68a32"></label><label class="field-label">Фото бутылки или напитка<input name="photo" type="file" accept="image/*"></label><button class="btn btn-primary" type="submit">Сохранить напиток</button></form><p class="modal-error" id="drink-modal-error"></p></div>
+  </div>
+  <div class="modal-backdrop hidden" id="chat-modal" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+    <div class="modal-card chat-modal-card"><button class="modal-close" data-close-modal type="button" aria-label="Закрыть">×</button><div class="eyebrow">ПЕРЕПИСКА ЗА СТОЛОМ</div><h2 id="chat-modal-title">Наш разговор</h2><div class="chat-switch" id="chat-switch"><button class="chat-switch-button active" data-chat="public" type="button">Общий чат</button></div><div class="chat-messages" id="chat-messages"></div><form id="chat-form" class="chat-compose"><input id="chat-input" maxlength="500" placeholder="Написать сообщение..." autocomplete="off"><button class="btn btn-primary btn-small" type="submit">Отправить</button></form><p class="subtle-note">Личные сообщения видны только отправителю и получателю.</p></div>
+  </div>
+  <input type="file" id="profile-photo-input" accept="image/*" hidden>
+  
+  <div class="toast-notice" id="toast-notice" role="status"></div>
+  <script src="firebase-config.js"></script>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
