@@ -4,7 +4,7 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.2'
+VERSION = '0.1.3'
 
 class Parser(HTMLParser):
     def __init__(self):
@@ -45,6 +45,8 @@ for icon in manifest['icons']:
         raise SystemExit('FAIL: missing manifest icon ' + icon['src'])
 
 config = (ROOT / 'firebase-config.js').read_text(encoding='utf-8')
+if 'apiKey: "AIzaSyDgBQExTCTT1N0ncVz9XdkSsXw9IjV8UvU"' not in config:
+    raise SystemExit('FAIL: new Buhariki Web New API key is not configured')
 if 'projectId: "buhariki-yuch"' not in config:
     raise SystemExit('FAIL: Firebase project ID is not buhariki-yuch')
 if 'https://buhariki-yuch-default-rtdb.europe-west1.firebasedatabase.app' not in config:
@@ -72,6 +74,8 @@ if "projectId!=='buhariki-yuch'" not in app:
     raise SystemExit('FAIL: client does not guard against the wrong Firebase project')
 if "window.BUHARIKI_FIREBASE_CONFIG" not in app or "window.BUHARIKI_FIREBASE_CONFIG" not in config:
     raise SystemExit('FAIL: Firebase config global mismatch')
+if './assets/beer-mug-logo.svg' not in sw:
+    raise SystemExit('FAIL: beer mug logo is not precached')
 if "const VERSION='" + VERSION + "'" not in sw:
     raise SystemExit('FAIL: Service Worker version mismatch')
 if f'name="yuch-version" content="{VERSION}"' not in html:

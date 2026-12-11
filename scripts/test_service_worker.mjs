@@ -82,7 +82,7 @@ listeners.fetch({
   respondWith(p) { offlineResponse = p; }
 });
 const offline = await offlineResponse;
-if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.1.2"')) {
+if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.1.3"')) {
   throw new Error('Offline navigation did not return the current cached document');
 }
 
@@ -99,6 +99,6 @@ if (!online || !online.ok || fetchLog.length <= before) throw new Error('Network
 
 console.log('PASS: Service Worker install and complete static precache');
 console.log('PASS: cached root navigation alias');
-console.log('PASS: offline navigation fallback returns version 0.1.2');
+console.log('PASS: offline navigation fallback returns version 0.1.3');
 console.log('PASS: online navigation attempts network before cache fallback');
 console.log('PASS: cached assets:', required.length + 1);
