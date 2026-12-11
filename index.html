@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#073e52">
-  <meta name="yuch-version" content="0.1.5">
+  <meta name="yuch-version" content="0.1.6">
   <meta name="description" content="Бухарики — виртуальное застолье для друзей на любом расстоянии.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon-192.png">
@@ -52,30 +52,20 @@
             <div class="room-code-display hidden" id="room-code-display">Код <b id="room-code-value">000</b></div>
           </div>
           <div class="table-stage" id="table-stage">
-            <div class="club-room-decor" aria-hidden="true">
-              <div class="club-frame club-frame-left"><span>МОРСКОЙ ПЕЙЗАЖ</span></div>
-              <div class="club-frame club-frame-right"><span>СТАРЫЙ ГОРОД</span></div>
-              <div class="club-shelf club-shelf-left"><i></i><i></i><i></i><b></b></div>
-              <div class="club-shelf club-shelf-right"><i></i><i></i><i></i><b></b></div>
-              <div class="club-bust" title="Скульптура"></div>
-              <div class="club-lamp"></div>
-            </div>
-            <div class="table-backdrop"></div>
-            <div class="table-surface">
-              <div class="table-center-dishes" aria-hidden="true"><img class="food-dish-img" src="assets/food/sandwiches.svg" alt="Бутерброды"><img class="food-dish-img" src="assets/food/salad.svg" alt="Салат"><img class="food-dish-img" src="assets/food/fruit.svg" alt="Фрукты"><img class="food-dish-img" src="assets/food/cheese.svg" alt="Сыр"><img class="food-dish-img" src="assets/food/canapes.svg" alt="Канапе"></div>
-              <div class="table-toast hidden" id="table-toast"></div>
-              <div class="table-empty" id="table-empty">
-                <div class="empty-glasses">🥂</div>
-                <h2>Стол накрыт!</h2>
-                <p>Осталось собрать друзей.</p>
-                <div class="welcome-actions compact-actions">
-                  <button class="btn btn-primary" id="table-create">Создать застолье</button>
-                  <button class="btn btn-secondary" id="table-join">Ввести код</button>
-                </div>
+            <div class="club-wall-art" aria-hidden="true"></div>
+            <div class="table-wood-surface" aria-hidden="true"></div>
+            <img class="table-food-spread" src="assets/art/club-food.webp" alt="Салаты, фрукты, сыр и закуски на общем столе">
+            <div class="table-toast hidden" id="table-toast"></div>
+            <div class="table-empty" id="table-empty">
+              <div class="empty-glasses">🥂</div>
+              <h2>Стол накрыт!</h2>
+              <p>Осталось собрать друзей.</p>
+              <div class="welcome-actions compact-actions">
+                <button class="btn btn-primary" id="table-create">Создать застолье</button>
+                <button class="btn btn-secondary" id="table-join">Ввести код</button>
               </div>
             </div>
             <div class="seat-layer" id="seat-layer"></div>
-            <svg class="toast-connector hidden" id="toast-connector" aria-hidden="true"><path id="toast-connector-path" d=""/></svg>
           </div>
           <div class="table-controls">
             <button class="btn btn-toast" id="clink-button" type="button" disabled><span>🥃</span> Чокнуться!</button>

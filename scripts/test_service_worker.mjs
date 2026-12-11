@@ -66,7 +66,7 @@ const cache = await caches.open(cacheNames[0]);
 const required = [
   'index.html', 'styles.css', 'app.js', 'firebase-config.js', 'manifest.webmanifest',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-touch-icon.png',
-  'assets/art/table-scene.webp', 'assets/art/paper.webp', 'assets/ai-avatar.svg',
+  'assets/art/table-scene.webp', 'assets/art/paper.webp', 'assets/art/club-wall.webp', 'assets/art/club-food.webp', 'assets/ai-avatar.svg',
   'assets/food/sandwiches.svg', 'assets/food/salad.svg', 'assets/food/fruit.svg', 'assets/food/cheese.svg', 'assets/food/canapes.svg',
   ...['male', 'female'].flatMap(kind => Array.from({ length: 10 }, (_, i) => `assets/avatars/${kind}-${String(i + 1).padStart(2, '0')}.webp`))
 ];
@@ -85,7 +85,7 @@ listeners.fetch({
   respondWith(p) { offlineResponse = p; }
 });
 const offline = await offlineResponse;
-if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.1.5"')) {
+if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.1.6"')) {
   throw new Error('Offline navigation did not return the current cached document');
 }
 
@@ -102,16 +102,17 @@ if (!online || !online.ok || fetchLog.length <= before) throw new Error('Network
 
 console.log('PASS: Service Worker install and complete static precache');
 console.log('PASS: cached root navigation alias');
-console.log('PASS: offline navigation fallback returns version 0.1.5');
+console.log('PASS: offline navigation fallback returns version 0.1.6');
 console.log('PASS: online navigation attempts network before cache fallback');
-// Activation removes caches left by the superseded 0.1.4 draft and older builds.
+// Activation removes caches left by superseded builds.
+stores.set('buhariki-v015', new Map());
 stores.set('buhariki-v014', new Map());
 stores.set('buhariki-v013', new Map());
 let activationPromise;
 listeners.activate({ waitUntil(p) { activationPromise = p; } });
 await activationPromise;
 const afterActivation = await caches.keys();
-if (afterActivation.includes('buhariki-v014') || afterActivation.includes('buhariki-v013')) throw new Error('Legacy draft cache was not removed');
+if (afterActivation.includes('buhariki-v015') || afterActivation.includes('buhariki-v014') || afterActivation.includes('buhariki-v013')) throw new Error('Legacy draft cache was not removed');
 console.log('PASS: superseded draft caches removed on activation');
 // Cross-origin branded product images are cached after their first online view.
 const remoteUrl = 'https://cdn.example.com/jack-daniels.jpg';

@@ -1,5 +1,5 @@
 const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
-const APP_VERSION='0.1.5';
+const APP_VERSION='0.1.6';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,21 +8,21 @@ const safeImage=v=>/^(https:\/\/|data:image\/|blob:|assets\/)/i.test(v||'')?v:'a
 const STORE={profile:'buhariki-profile-v1',customDrinks:'buhariki-custom-drinks-v1',tracks:'buhariki-tracks-v2',room:'buhariki-room-v1',aiChat:'buhariki-ai-chat-v1'};
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const DEFAULT_PROFILE={name:'Гость',avatar:'assets/avatars/male-01.webp',avatarId:'male-01',drinkId:'whisky-classic',friends:{}};
+const DEFAULT_PROFILE={name:'Гость',avatar:'assets/avatars/male-01.webp',avatarId:'male-01',drinkId:'jack',friends:{}};
 const DRINKS=[
  {id:'vodka-classic',name:'Водка',brand:'Классическая',cat:'Водка',glass:'shot',color:'#eaf5f4',emoji:'🍶'},
  {id:'vodka-premium',name:'Премиальная',brand:'Водка',cat:'Водка',glass:'shot',color:'#eaf5f4',emoji:'🍶'},
- {id:'absolut',name:'Absolut Vodka',brand:'Original Swedish Vodka',cat:'Водка',glass:'shot',color:'#eaf5f4',emoji:'🍶',photo:'https://assets.iceland.co.uk/i/iceland/absolut_original_swedish_vodka_70cl_71748_T1.jpg'},
+ {id:'absolut',name:'Absolut',brand:'Original Swedish Vodka',cat:'Водка',glass:'shot',color:'#eaf5f4',emoji:'🍶',photo:'https://assets.iceland.co.uk/i/iceland/absolut_original_swedish_vodka_70cl_71748_T1.jpg'},
  {id:'whisky-classic',name:'Виски',brand:'Классический',cat:'Виски',glass:'tumbler',color:'#b96a20',emoji:'🥃'},
- {id:'jack',name:'Jack Daniel’s Old No.7',brand:'Tennessee whiskey',cat:'Виски',glass:'tumbler',color:'#a85a19',emoji:'🥃',photo:'https://barcodepedia.com/uploads/images/product/05099873089798/front-cb662986.png'},
- {id:'jameson',name:'Jameson Original',brand:'Irish whiskey',cat:'Виски',glass:'tumbler',color:'#b97828',emoji:'🥃',photo:'https://www.drinksupermarket.com/media/catalog/product/cache/53e80ef3a0dd25a1ec7d11af672744d9/j/a/jameson-original-irish-whiskey-70cl_3.jpg'},
+ {id:'jack',name:'Jack Daniel’s',brand:'Old No.7 Tennessee Whiskey',cat:'Виски',glass:'tumbler',color:'#a85a19',emoji:'🥃',photo:'https://cdn11.bigcommerce.com/s-q90i85/images/stencil/1280x1280/products/100/1222/jd__22999.1682749666.png?c=2'},
+ {id:'jameson',name:'Jameson',brand:'Original Irish Whiskey',cat:'Виски',glass:'tumbler',color:'#b97828',emoji:'🥃',photo:'https://www.drinksupermarket.com/media/catalog/product/cache/a31eba6e4f00e5f8a21ae99b6b2ca7d2/j/a/jameson-original-irish-whiskey-70cl_3.jpg'},
  {id:'bourbon',name:'Бурбон',brand:'Kentucky',cat:'Виски',glass:'tumbler',color:'#c07824',emoji:'🥃'},
  {id:'cognac',name:'Коньяк',brand:'Выдержанный',cat:'Коньяк',glass:'tumbler',color:'#a64d18',emoji:'🥃'},
- {id:'hennessy',name:'Hennessy VS',brand:'Very Special Cognac',cat:'Коньяк',glass:'tumbler',color:'#a64d18',emoji:'🥃',photo:'https://www.hennessy.com/sites/hennessy/files/styles/square_2000x2000/public/2024-08/hny_vs_packshot_2000x2000.jpg?itok=-_sWvaRR'},
- {id:'baileys',name:'Baileys Original',brand:'Irish Cream',cat:'Ликёры',glass:'tumbler',color:'#7b4a2c',emoji:'🥃',photo:'https://images.cdn.shop.supervalu.ie/zoom/1019576000_1'},
+ {id:'hennessy',name:'Hennessy',brand:'VS Cognac',cat:'Коньяк',glass:'tumbler',color:'#a64d18',emoji:'🥃',photo:'https://www.hennessy.com/sites/hennessy_fr/files/2020-01/VS.png'},
+ {id:'baileys',name:'Baileys',brand:'Original Irish Cream',cat:'Ликёры',glass:'tumbler',color:'#7b4a2c',emoji:'🥃',photo:'https://www.piscosaveur.com/cdn/shop/files/51nPjLI4DLL.jpg?v=1771877903&width=3840'},
  {id:'brandy',name:'Бренди',brand:'Классический',cat:'Коньяк',glass:'tumbler',color:'#b65c20',emoji:'🥃'},
  {id:'red-wine',name:'Вино',brand:'Красное сухое',cat:'Вино',glass:'wine',color:'#7c172a',emoji:'🍷'},
- {id:'martini-asti',name:'Martini Asti',brand:'Игристое DOCG',cat:'Игристое',glass:'flute',color:'#e9c86b',emoji:'🥂',photo:'https://whiskyxl.nl/2723-large_default/martini-asti-spumante-75cl.jpg'},
+ {id:'martini-asti',name:'Martini Asti',brand:'Игристое DOCG',cat:'Игристое',glass:'flute',color:'#e9c86b',emoji:'🥂',photo:'https://rimibaltic-res.cloudinary.com/image/upload/b_white%2Cc_limit%2Cdpr_auto%2Cf_auto%2Cq_auto%3Alow%2Cw_auto/d_ecommerce%3Abackend-fallback.png/MAT_102255_PCE_LV'},
  {id:'white-wine',name:'Вино',brand:'Белое сухое',cat:'Вино',glass:'wine',color:'#d7b75c',emoji:'🥂'},
  {id:'rose-wine',name:'Вино',brand:'Розовое',cat:'Вино',glass:'wine',color:'#d77b82',emoji:'🍷'},
  {id:'champagne',name:'Игристое',brand:'Брют',cat:'Игристое',glass:'flute',color:'#e9c86b',emoji:'🥂'},
@@ -31,7 +31,7 @@ const DRINKS=[
  {id:'beer-dark',name:'Пиво',brand:'Тёмное',cat:'Пиво',glass:'beer',color:'#75401f',emoji:'🍺'},
  {id:'gin',name:'Джин',brand:'London Dry',cat:'Джин и ром',glass:'highball',color:'#d9e5df',emoji:'🍸'},
  {id:'rum',name:'Ром',brand:'Золотой',cat:'Джин и ром',glass:'tumbler',color:'#bd7426',emoji:'🥃'},
- {id:'bacardi',name:'Bacardi Carta Blanca',brand:'White Rum',cat:'Джин и ром',glass:'tumbler',color:'#d9e5df',emoji:'🥃',photo:'https://emedovina.cz/15472-thickbox_default/bacardi-carta-blanca-rum-700-ml.jpg'},
+ {id:'bacardi',name:'Bacardi',brand:'Carta Blanca White Rum',cat:'Джин и ром',glass:'tumbler',color:'#d9e5df',emoji:'🥃',photo:'https://drinkch.rokka.io/new-composition-600/o-dpr-2/67c9d6.jpg'},
  {id:'mojito',name:'Мохито',brand:'Коктейль',cat:'Коктейли',glass:'highball',color:'#8fbd70',emoji:'🍹'},
  {id:'martini',name:'Мартини',brand:'Коктейль',cat:'Коктейли',glass:'wine',color:'#d4d6a4',emoji:'🍸'},
  {id:'cola',name:'Кола',brand:'Безалкогольное',cat:'Безалкогольное',glass:'highball',color:'#63351f',emoji:'🥤'},
@@ -85,20 +85,32 @@ const AI_LINES=['Вот это я понимаю — компания собра
 const GLASS_PATHS={shot:'M13 8 L35 8 L32 46 Q31 49 24 49 Q17 49 16 46 Z',tumbler:'M7 10 L41 10 L37 47 Q24 51 11 47 Z',wine:'M9 5 Q11 28 24 31 Q37 28 39 5 Q36 32 26 35 L26 45 L34 45 L34 49 L14 49 L14 45 L22 45 L22 35 Q12 32 9 5 Z',flute:'M14 4 Q15 24 24 27 Q33 24 34 4 Q32 28 26 31 L26 46 L32 46 L32 50 L16 50 L16 46 L22 46 L22 31 Q16 28 14 4 Z',beer:'M9 8 L33 8 L33 15 L41 15 L41 42 Q40 48 34 48 L12 48 Q8 46 8 42 Z M34 18 L38 18 L38 39 Q38 43 34 43',highball:'M10 6 L38 6 L35 48 L13 48 Z'};
 function glassSvg(drink){const type=drink?.glass||'tumbler',color=safeColor(drink?.color||'#b97828'),path=GLASS_PATHS[type]||GLASS_PATHS.tumbler;let liquidPath=type==='wine'?'M12 14 Q24 19 36 14 Q34 27 24 29 Q14 27 12 14':type==='flute'?'M16 13 Q24 17 32 13 L30 25 Q24 29 18 25 Z':type==='beer'?'M11 18 L31 18 L31 41 L12 41 Z':type==='shot'?'M16 22 L32 22 L30 43 L18 43 Z':type==='highball'?'M13 20 L35 20 L33 44 L15 44 Z':'M10 20 L38 20 L35 43 L13 43 Z';return `<svg viewBox="0 0 48 54" aria-hidden="true"><path d="${liquidPath}" fill="${color}" opacity=".92"/><path d="${path}" fill="rgba(255,255,255,.16)" stroke="#fff5d8" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9 Q24 13 36 9" fill="none" stroke="rgba(255,255,255,.72)" stroke-width="1.4"/></svg>`}
 function bottleSvg(drink){const cat=drink?.cat||'',fill=cat==='Вино'?'#6e1d32':cat==='Пиво'?'#9b641d':cat==='Безалкогольное'?'#4b8c76':cat==='Игристое'?'#b7a04e':'#7d4b22';const title=String(drink?.name||'НАПИТОК').slice(0,12).toUpperCase();return `<svg viewBox="0 0 64 104" aria-hidden="true"><path d="M25 4h14v13l5 8v10q12 7 12 18v38q0 7-8 7H16q-8 0-8-7V53q0-11 12-18V25l5-8Z" fill="${fill}" stroke="#4a2a18" stroke-width="2.4"/><path d="M25 5h14v7H25Z" fill="#d9b86d" stroke="#60391d" stroke-width="1.5"/><path d="M20 47h24q5 0 5 5v25H15V52q0-5 5-5Z" fill="#f4e4bb" stroke="#9d6b31" stroke-width="1.4"/><path d="M19 55h26" stroke="#d3a35c" stroke-width="1"/><text x="32" y="65" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#6e351c">${esc(title)}</text><path d="M22 73h20" stroke="#d3a35c" stroke-width="1"/><path d="M12 52q-3 0-3 6v31q0 7 8 7h30q8 0 8-7V58q0-6-3-6" fill="none" stroke="rgba(255,240,200,.55)" stroke-width="2"/></svg>`}
+function bottleImageFailed(img){
+ const card=img.closest('.drink-card');
+ const seatBottle=img.closest('.seat-bottle');
+ if(card)card.remove();
+ if(seatBottle)seatBottle.remove();
+ img.remove();
+ const grid=$('#drink-grid');
+ if(grid&&!grid.querySelector('.drink-card'))grid.innerHTML='<p class="empty-drinks">Фотографии бутылок сейчас недоступны. Попробуйте позже.</p>';
+}
+window.bottleImageFailed=bottleImageFailed;
 function bottleImageMarkup(drink,mode='grid'){
- const fallback=encodeURIComponent(bottleSvg(drink));
  if(drink?.photo){
   const cls=mode==='small'?'seat-bottle-photo':'drink-product-photo';
-  return `<img class="${cls}" src="${esc(safeImage(drink.photo))}" alt="${esc(drink.name||'Бутылка')}" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,${fallback}'">`;
+  return `<img class="${cls}" src="${esc(safeImage(drink.photo))}" alt="${esc(drink.name||'Бутылка')}" loading="lazy" onerror="bottleImageFailed(this)">`;
  }
- return mode==='small'?bottleSvg(drink):`<span class="bottle-art">${bottleSvg(drink)}</span>`;
+ if(drink?.custom)return mode==='small'?bottleSvg(drink):`<span class="bottle-art">${bottleSvg(drink)}</span>`;
+ return '';
 }
 
 const BUILTIN_TRACKS=[]; // Add licensed MP3 files under assets/music and register them here in a later update.
-const state={localMusicMuted:false,profile:load(STORE.profile,DEFAULT_PROFILE),customDrinks:load(STORE.customDrinks,[]),tracks:load(STORE.tracks,BUILTIN_TRACKS),section:'table',category:'Все',roomCode:load(STORE.room,''),roomMeta:null,seats:{},seatKeys:{},toast:null,toastAcks:{},clink:null,music:null,fb:null,uid:null,serverOffset:0,unsubs:[],chatUnsub:null,chatMode:'public',chatPeer:null,chatMessages:[],sound:true,localPlaying:false,selectedTrack:0,aiTyping:false};
+const state={localMusicMuted:false,profile:load(STORE.profile,DEFAULT_PROFILE),customDrinks:load(STORE.customDrinks,[]),tracks:load(STORE.tracks,BUILTIN_TRACKS),section:'table',category:'Все',roomCode:load(STORE.room,''),roomMeta:null,seats:{},seatKeys:{},seatsReady:false,migratingToastAudience:false,toast:null,toastAcks:{},clink:null,music:null,fb:null,uid:null,serverOffset:0,unsubs:[],chatUnsub:null,chatMode:'public',chatPeer:null,chatMessages:[],sound:true,localPlaying:false,selectedTrack:0,aiTyping:false};
 state.profile={...DEFAULT_PROFILE,...state.profile,friends:state.profile?.friends||{}};
 const allDrinks=()=>[...DRINKS,...state.customDrinks];
-const currentDrink=()=>allDrinks().find(d=>d.id===state.profile.drinkId)||DRINKS[2];
+function normalizeDrinkSelection(){if(!allDrinks().some(d=>d.id===state.profile.drinkId&&(d.photo||d.custom)))state.profile.drinkId=DRINKS.find(d=>d.photo)?.id||DRINKS[0].id}
+normalizeDrinkSelection();
+const currentDrink=()=>allDrinks().find(d=>d.id===state.profile.drinkId&&(d.photo||d.custom))||DRINKS.find(d=>d.photo)||DRINKS[0];
 const isHost=()=>!!(state.roomMeta&&state.uid===state.roomMeta.hostUid);
 const inRoom=()=>!!(state.roomCode&&state.roomMeta?.status==='active'&&state.uid&&state.seats[state.uid]);
 function notice(message){const el=$('#toast-notice');el.textContent=message;el.classList.add('show');clearTimeout(notice.timer);notice.timer=setTimeout(()=>el.classList.remove('show'),2800)}
@@ -114,7 +126,7 @@ function showRoomModal(mode){
  const body=$('#room-modal-body'),title=$('#room-modal-title'),err=$('#room-modal-error');
  err.textContent='';
  const drink=currentDrink();
- const profileCard=`<div class="room-profile-preview"><img src="${esc(safeImage(state.profile.avatar))}" alt=""><div><strong>${esc(state.profile.name||'Гость')}</strong><small>${esc(drink.name)}${drink.brand?' · '+esc(drink.brand):''}</small></div><button class="mini-action" id="room-edit-profile" type="button">Изменить</button></div>`;
+ const profileCard=`<div class="room-profile-preview"><img src="${esc(safeImage(state.profile.avatar))}" alt=""><div><strong>${esc(state.profile.name||'Гость')}</strong><small>${esc(drink.name)}</small></div><button class="mini-action" id="room-edit-profile" type="button">Изменить</button></div>`;
  if(mode==='create'){
   title.textContent='Накрываем стол';
   body.innerHTML=`<p>Создадим общий стол. Друзья смогут присоединиться по трёхзначному коду или ссылке.</p>${profileCard}<button class="btn btn-primary" id="room-create-confirm" type="button">Создать застолье</button>`;
@@ -133,7 +145,7 @@ async function ensureFirebase(){if(state.fb)return state.fb;if(!navigator.onLine
 function dbRef(path){return state.fb.D.ref(state.fb.db,path)}
 async function uploadFile(file){const blob=await compressImage(file);if(!blob||blob.size>220000)throw new Error('Фото слишком большое. Выбери другое изображение.');return fileAsDataUrl(blob)}
 async function compressImage(file){if(!file?.type?.startsWith('image/'))throw new Error('Нужен файл изображения.');try{const bitmap=await createImageBitmap(file);let scale=Math.min(1,680/Math.max(bitmap.width,bitmap.height));let blob=null;for(let attempt=0;attempt<5;attempt++){const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);const quality=[.78,.72,.66,.60,.54][attempt];blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=200000)break;scale*=.84}bitmap.close?.();if(!blob||blob.size>220000)throw new Error('Фото не удалось сжать до нужного размера.');return blob}catch(e){if(e?.message?.includes('Фото'))throw e;throw new Error('Не удалось обработать фотографию. Попробуй другое изображение.')}}
-async function loadProfileFromCloud(){try{const {D,db}=state.fb;const base='buhariki/v1/profiles/'+state.uid;const [publicSnap,friendsSnap,privateSnap]=await Promise.all([D.get(D.ref(db,base+'/public')),D.get(D.ref(db,base+'/friends')),D.get(D.ref(db,base+'/private'))]);if(publicSnap.exists()){const remote=publicSnap.val()||{};state.profile={...state.profile,...remote}}const privateData=privateSnap.val()||{};if(Array.isArray(privateData.customDrinks)){state.customDrinks=privateData.customDrinks;save(STORE.customDrinks,state.customDrinks)}if(friendsSnap.exists())state.profile.friends={...state.profile.friends,...friendsSnap.val()};persistProfile();for(const f of Object.values(state.profile.friends||{}))if(f?.uid)saveFriend(f).catch(()=>{});}catch(e){console.warn('profile read',e)}}
+async function loadProfileFromCloud(){try{const {D,db}=state.fb;const base='buhariki/v1/profiles/'+state.uid;const [publicSnap,friendsSnap,privateSnap]=await Promise.all([D.get(D.ref(db,base+'/public')),D.get(D.ref(db,base+'/friends')),D.get(D.ref(db,base+'/private'))]);if(publicSnap.exists()){const remote=publicSnap.val()||{};state.profile={...state.profile,...remote}}const privateData=privateSnap.val()||{};if(Array.isArray(privateData.customDrinks)){state.customDrinks=privateData.customDrinks;save(STORE.customDrinks,state.customDrinks)}if(friendsSnap.exists())state.profile.friends={...state.profile.friends,...friendsSnap.val()};normalizeDrinkSelection();persistProfile();for(const f of Object.values(state.profile.friends||{}))if(f?.uid)saveFriend(f).catch(()=>{});}catch(e){console.warn('profile read',e)}}
 async function saveProfileCloud(){persistProfile();if(!state.fb||!state.uid)return;const {D,db}=state.fb;const base='buhariki/v1/profiles/'+state.uid;const p={name:state.profile.name,avatar:state.profile.avatar,avatarId:state.profile.avatarId||'',drinkId:state.profile.drinkId||'',updatedAt:D.serverTimestamp()};await Promise.all([D.update(D.ref(db,base+'/public'),p),D.set(D.ref(db,base+'/private/customDrinks'),state.customDrinks)])}
 async function saveFriend(friend){state.profile.friends[friend.uid]={...state.profile.friends[friend.uid],...friend};persistProfile();if(state.fb&&state.uid){const {D,db}=state.fb;await D.update(D.ref(db,`buhariki/v1/profiles/${state.uid}/friends/${friend.uid}`),{uid:friend.uid,name:friend.name,avatar:friend.avatar||'',alias:friend.alias||friend.name,isAI:friend.uid==='ai-buharik',lastSeen:D.serverTimestamp()})}}
 function roomPath(code,tail=''){return `buhariki/v1/rooms/${code}${tail?'/'+tail:''}`}
@@ -190,59 +202,89 @@ async function joinRoom(){
 }
 function subscribeRoom(code){
  for(const u of state.unsubs.splice(0))try{u()}catch{}
- state.roomMeta=null;state.seats={};state.seatKeys={};state.toast=null;state.toastAcks={};state.clink=null;state.music=null;state.localMusicMuted=false;state.roomCode=code;save(STORE.room,code);
- listen(roomPath(code,'meta'),meta=>{if(!meta||meta.status!=='active'){if(state.roomMeta?.status==='active'){notice('Застолье завершено. До новых встреч!');leaveLocalRoom()}return}state.roomMeta=meta;renderRoomState();syncRoomMusic(meta.music||null);syncFriendsFromRoom();autoClinkAi()});
- listen(roomPath(code,'seats'),seats=>{state.seats=mapSeatSlots(seats||{});renderRoomState();syncFriendsFromRoom();autoClinkAi()});
- listen(roomPath(code,'toast/latest'),toast=>{state.toast=toast||null;renderTable();renderLatestToast();autoClinkAi()});
+ state.roomMeta=null;state.seats={};state.seatKeys={};state.seatsReady=false;state.toast=null;state.toastAcks={};state.clink=null;state.music=null;state.localMusicMuted=false;state.roomCode=code;save(STORE.room,code);
+ listen(roomPath(code,'meta'),meta=>{if(!meta||meta.status!=='active'){if(state.roomMeta?.status==='active'){notice('Застолье завершено. До новых встреч!');leaveLocalRoom()}return}state.roomMeta=meta;renderRoomState();syncRoomMusic(meta.music||null);syncFriendsFromRoom();migrateLegacyToastAudience();autoClinkAi();autoAckDeparted()});
+ listen(roomPath(code,'seats'),seats=>{state.seats=mapSeatSlots(seats||{});state.seatsReady=true;renderRoomState();syncFriendsFromRoom();migrateLegacyToastAudience();autoClinkAi();autoAckDeparted()});
+ listen(roomPath(code,'toast/latest'),toast=>{state.toast=toast||null;renderTable();renderLatestToast();migrateLegacyToastAudience();autoClinkAi();autoAckDeparted()});
  listen(roomPath(code,'toast/acks'),acks=>{state.toastAcks=acks||{};renderTable()});
  listen(roomPath(code,'clink'),clink=>{if(clink&&(!state.clink||clink.seq!==state.clink.seq)){state.clink=clink;renderTable();if(state.sound)playClinkSound()}});
  if(state.fb){listen('buhariki/v1/profiles/'+state.uid+'/friends',friends=>{if(friends){state.profile.friends={...state.profile.friends,...friends};persistProfile();renderProfile()}})}
  setConnection('За столом',true);showApp();
 }
 
-function renderRoomState(){const count=Object.keys(state.seats||{}).length;const host=isHost();$('#room-status-text').textContent=count===1?'Ждём друзей':`За столом ${count} ${count===2?'человека':count<5?'человека':'человек'}`;$('#room-code-display').classList.remove('hidden');$('#room-code-value').textContent=state.roomCode||'000';$('#table-empty').classList.toggle('hidden',count>0);$('#clink-button').disabled=count<2;$('#add-ai-table').disabled=!host||count>=6||!!state.seats['ai-buharik'];$('#table-hint').textContent=count<2?'Отправь код друзьям — они смогут занять свободные места.':count===6?'Все места заняты. Самое время чокнуться!':'Все на месте? Можно чокнуться или предложить тост.';if(count===1){$('#table-empty').classList.remove('hidden');$('#table-empty h2').textContent='Ждём друзей';$('#table-empty p').textContent='Код уже готов — пригласи компанию.';$('#table-empty .compact-actions').classList.add('hidden')}else if(count>1){$('#table-empty').classList.add('hidden')}renderTable();}
+function renderRoomState(){const count=Object.keys(state.seats||{}).length;const host=isHost();$('#room-status-text').textContent=count===1?'Ждём друзей':`За столом ${count} ${count===2?'человека':count<5?'человека':'человек'}`;$('#room-code-display').classList.remove('hidden');$('#room-code-value').textContent=state.roomCode||'000';$('#table-empty').classList.toggle('hidden',count>0);$('#clink-button').disabled=count<2;$('#add-ai-table').disabled=!host||count>=6||!!state.seats['ai-buharik'];$('#table-hint').textContent=count===1?'Стол готов — отправь код друзьям.':count===6?'Все места заняты. Самое время чокнуться!':count<1?'Отправь код друзьям — они смогут занять свободные места.':'Все на месте? Можно чокнуться или предложить тост.';if(count===1){$('#table-empty').classList.add('hidden')}else if(count>1){$('#table-empty').classList.add('hidden')}renderTable();}
 function seatPositions(n){
  const layouts={
-  1:[[50,62]],
-  2:[[29,65],[71,65]],
-  3:[[50,19],[22,72],[78,72]],
-  4:[[27,28],[73,28],[27,76],[73,76]],
-  5:[[50,18],[17,42],[83,42],[29,78],[71,78]],
-  6:[[50,17],[17,38],[83,38],[17,73],[83,73],[50,84]]
+  1:[[50,78]],
+  2:[[31,76],[69,76]],
+  3:[[50,20],[23,76],[77,76]],
+  4:[[19,48],[81,48],[29,79],[71,79]],
+  5:[[50,20],[15,49],[85,49],[28,79],[72,79]],
+  6:[[50,20],[15,49],[85,49],[23,78],[77,78],[50,84]]
  };
  return layouts[Math.min(6,Math.max(1,n))]||layouts[6];
 }
+function placeSettingSvg(){return `<svg class="place-setting-art" viewBox="0 0 112 62" aria-hidden="true"><defs><linearGradient id="plateGold" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fffef6"/><stop offset=".72" stop-color="#e7dcc4"/><stop offset="1" stop-color="#c8b48d"/></linearGradient><linearGradient id="steel" x1="0" x2="1"><stop stop-color="#7c7569"/><stop offset=".45" stop-color="#fff7e6"/><stop offset="1" stop-color="#837967"/></linearGradient></defs><ellipse cx="56" cy="33" rx="29" ry="20" fill="#5c341e" opacity=".24"/><ellipse cx="56" cy="29" rx="29" ry="19" fill="url(#plateGold)" stroke="#b28b4c" stroke-width="2.2"/><ellipse cx="56" cy="29" rx="23" ry="14" fill="none" stroke="#d2bd91" stroke-width="1.2"/><path d="M13 9v43m-6-43v17m6-17v17m6-17v17m-6 0v26" fill="none" stroke="url(#steel)" stroke-width="2.4" stroke-linecap="round"/><path d="M98 9c-2 9-4 14-4 19v24m4-43c2 9 4 14 4 19v24" fill="none" stroke="url(#steel)" stroke-width="2.8" stroke-linecap="round"/><path d="M94 28h8" stroke="#8d8068" stroke-width="1.5"/></svg>`}
+
+function toastAudience(){
+ if(!state.toast?.at)return [];
+ const audience=state.toast.audience;
+ if(audience&&typeof audience==='object')return Object.keys(audience).filter(uid=>audience[uid]===true);
+ const at=Number(state.toast.at)||0;
+ return Object.entries(state.seats||{}).filter(([,seat])=>!seat.joinedAt||Number(seat.joinedAt)<=at).map(([uid])=>uid);
+}
 function toastIsComplete(){
  if(!state.toast?.at)return false;
- const at=Number(state.toast.at),seats=Object.values(state.seats||{}).filter(Boolean);
- return seats.length>0&&seats.every(seat=>Number(state.toastAcks[seat.uid])===at);
+ const at=Number(state.toast.at),audience=toastAudience();
+ return audience.length>0&&audience.every(uid=>Number(state.toastAcks[uid])===at);
 }
 async function autoClinkAi(){
- if(!isHost()||!state.toast?.at||!state.seats['ai-buharik']||!state.fb)return;
- const at=Number(state.toast.at);
+ if(!isHost()||!state.toast?.at||!state.fb)return;
+ const at=Number(state.toast.at),audience=toastAudience();
+ if(!audience.includes('ai-buharik')||!state.seats['ai-buharik'])return;
  if(Number(state.toastAcks['ai-buharik'])===at)return;
  try{const {D,db}=state.fb;await D.set(D.ref(db,roomPath(state.roomCode,'toast/acks/ai-buharik')),at)}catch(e){console.warn('AI clink acknowledgement',e)}
+}
+async function migrateLegacyToastAudience(){
+ if(!isHost()||!state.seatsReady||!state.toast?.at||state.toast.audience||!state.fb||state.migratingToastAudience)return;
+ const at=Number(state.toast.at),audience=Object.fromEntries(Object.entries(state.seats||{}).filter(([,seat])=>!seat.joinedAt||Number(seat.joinedAt)<=at).map(([uid])=>[uid,true]));
+ if(!Object.keys(audience).length)return;
+ state.migratingToastAudience=true;
+ try{const {D,db}=state.fb;await D.update(D.ref(db,roomPath(state.roomCode,'toast/latest')),{audience})}catch(e){console.warn('Legacy toast audience migration',e)}finally{state.migratingToastAudience=false}
+}
+async function autoAckDeparted(){
+ if(!isHost()||!state.seatsReady||!state.toast?.at||!state.fb)return;
+ const at=Number(state.toast.at),audience=toastAudience(),active=new Set(Object.keys(state.seats||{}));
+ const {D,db}=state.fb;
+ for(const uid of audience){
+  if(active.has(uid)||Number(state.toastAcks[uid])===at)continue;
+  try{await D.set(D.ref(db,roomPath(state.roomCode,'toast/acks/'+uid)),at)}catch(e){console.warn('Departed participant toast acknowledgement',uid,e)}
+ }
 }
 function renderTable(){
  const seats=Object.values(state.seats||{}).filter(Boolean),layer=$('#seat-layer');
  layer.innerHTML='';$('#table-stage').dataset.count=String(seats.length||0);
  const positions=seatPositions(seats.length);
  seats.forEach((seat,i)=>{
-  const pos=positions[i]||[50,50],drink=seat.drink||DRINKS[2],avatar=safeImage(seat.avatar||'assets/avatars/male-01.webp');
-  const acked=!!(state.toast?.at&&Number(state.toastAcks[seat.uid])===Number(state.toast.at));
+  const pos=positions[i]||[50,50],drink=seat.drink||currentDrink(),avatar=safeImage(seat.avatar||'assets/avatars/male-01.webp');
+  const audience=toastAudience(),isInAudience=!!(state.toast?.at&&audience.includes(seat.uid));
+  const acked=!!(isInAudience&&Number(state.toastAcks[seat.uid])===Number(state.toast.at));
   const recentClink=state.clink&&state.clink.uid===seat.uid&&(Date.now()+state.serverOffset)-(state.clink.at||Date.now())<2400;
+  const bottleMarkup=bottleImageMarkup(drink,'small');
   const card=document.createElement('div');card.className='seat-card'+((acked||recentClink)?' clinking':'');card.style.left=pos[0]+'%';card.style.top=pos[1]+'%';card.dataset.uid=seat.uid;
-  card.innerHTML=`<div class="seat-avatar-wrap"><img class="seat-avatar" src="${esc(avatar)}" alt=""><span class="seat-glass">${glassSvg(drink)}</span></div><div class="seat-label">${esc(seat.name||'Гость')}${seat.isAI?' ✦':''}</div><div class="seat-drink-row"><span class="seat-bottle">${bottleImageMarkup(drink,'small')}</span><div class="seat-drink">${esc(drink.name||'Напиток')}${drink.brand?' · '+esc(drink.brand):''}</div></div><div class="place-setting" aria-label="Тарелка и приборы"><span class="place-fork">≋</span><span class="place-plate"></span><span class="place-knife"></span></div>`;
+  card.innerHTML=`<div class="seat-chair-back" aria-hidden="true"></div><div class="seat-avatar-wrap"><img class="seat-avatar" src="${esc(avatar)}" alt=""><span class="seat-glass">${glassSvg(drink)}</span></div><div class="seat-label">${esc(seat.name||'Гость')}${seat.isAI?' ✦':''}</div><div class="seat-drink-row">${bottleMarkup?`<span class="seat-bottle">${bottleMarkup}</span>`:''}<div class="seat-drink">${esc(drink.name||'Напиток')}</div></div>${placeSettingSvg()}`;
   layer.append(card);
  });
  const toast=$('#table-toast'),toastVisible=!!(state.toast?.text&&!toastIsComplete());
  if(toastVisible){toast.innerHTML=`<span>${esc(state.toast.text)}</span><small>— ${esc(state.toast.name||'Гость')}</small><em>Чокнитесь, чтобы закрыть тост</em>`;toast.classList.remove('hidden')}else toast.classList.add('hidden');
- const connector=$('#toast-connector'),path=$('#toast-connector-path');
- if(toastVisible&&state.toast?.uid){const author=[...layer.children].find(el=>el.dataset.uid===state.toast.uid);if(author){const stageRect=$('#table-stage').getBoundingClientRect(),bubbleRect=toast.getBoundingClientRect(),avatarRect=author.querySelector('.seat-avatar-wrap').getBoundingClientRect();const sx=bubbleRect.left+bubbleRect.width*.5-stageRect.left,sy=bubbleRect.bottom-stageRect.top-2,ex=avatarRect.left+avatarRect.width*.5-stageRect.left,ey=avatarRect.top+avatarRect.height*.58-stageRect.top;const cy=Math.max(ey+25,sy+35);path.setAttribute('d',`M ${sx} ${sy} Q ${sx+(ex-sx)*.45} ${cy} ${ex} ${ey}`);connector.classList.remove('hidden')}else connector.classList.add('hidden')}else connector.classList.add('hidden');
  if(!state.roomCode){$('#room-code-display').classList.add('hidden');$('#room-status-text').textContent='Пока никого нет за столом';$('#table-empty').classList.remove('hidden');$('#table-empty h2').textContent='Стол накрыт!';$('#table-empty p').textContent='Осталось собрать друзей.';$('#table-empty .compact-actions').classList.remove('hidden')}
- const myAck=!!(state.toast?.at&&Number(state.toastAcks[state.uid])===Number(state.toast.at));
- $('#clink-button').disabled=seats.length<2||myAck;
- $('#clink-button').innerHTML=myAck?'✓ Вы уже чокнулись':'<span>🥃</span> Чокнуться!';
+ const audience=toastAudience(),inAudience=!!(state.toast?.at&&audience.includes(state.uid));
+ const myAck=!!(inAudience&&Number(state.toastAcks[state.uid])===Number(state.toast.at));
+ $('#clink-button').disabled=seats.length<2||!!(state.toast?.at&&(!inAudience||myAck));
+ $('#clink-button').innerHTML=myAck?'✓ Вы уже чокнулись':(!inAudience&&state.toast?.at?'Тост был до вашего прихода':'<span>🥃</span> Чокнуться!');
+ if(state.toast?.at&&!inAudience)$('#table-hint').textContent='Этот тост прозвучал до вашего прихода — присоединяйтесь к разговору.';
+ else if(state.toast?.at&&myAck)$('#table-hint').textContent='Вы уже чокнулись. Ждём остальных участников, которые были за столом при тосте.';
+ else if(state.toast?.at)$('#table-hint').textContent='Нажмите «Чокнуться», чтобы поддержать тост.';
  if(state.clink&&(Date.now()+state.serverOffset)-(state.clink.at||0)<2200){setTimeout(()=>{if(state.clink)renderTable()},2300)}
 }
 
@@ -250,11 +292,12 @@ async function syncFriendsFromRoom(){if(!inRoom())return;const others=Object.val
 async function updateMySeat(){if(!inRoom())return;const {D,db}=state.fb;const slot=state.seatKeys[state.uid];if(!slot)return;await D.update(D.ref(db,roomPath(state.roomCode,'seats/'+slot)),{name:state.profile.name,avatar:state.profile.avatar,drink:currentDrink()})}
 async function selectDrink(id){const d=allDrinks().find(x=>x.id===id);if(!d)return;state.profile.drinkId=id;persistProfile();renderDrinks();try{if(state.fb)await saveProfileCloud();if(inRoom())await updateMySeat();notice('Напиток выбран. Бокал обновлён!')}catch(e){notice(fbError(e))}}
 function renderDrinks(){
- const cats=['Все',...new Set(allDrinks().map(d=>d.cat))];
+ const catalog=allDrinks().filter(d=>!!d.photo||!!d.custom);
+ const cats=['Все',...new Set(catalog.map(d=>d.cat))];
  $('#drink-categories').innerHTML=cats.map(c=>`<button class="category-chip ${state.category===c?'active':''}" data-category="${esc(c)}" type="button">${esc(c)}</button>`).join('');
- const drinks=allDrinks().filter(d=>state.category==='Все'||d.cat===state.category);
- $('#drink-grid').innerHTML=drinks.map(d=>`<button class="drink-card ${state.profile.drinkId===d.id?'selected':''}" data-drink="${esc(d.id)}" type="button">${state.profile.drinkId===d.id?'<span class="drink-selected-mark">✓</span>':''}${bottleImageMarkup(d,'grid')}<span class="drink-name">${esc(d.name)}</span><span class="drink-category">${esc(d.brand||d.cat)}</span></button>`).join('');
- $('#drink-selection-note').textContent=`Сейчас выбран: ${currentDrink().name}${currentDrink().brand?' — '+currentDrink().brand:''}.`;
+ const drinks=catalog.filter(d=>state.category==='Все'||d.cat===state.category);
+ $('#drink-grid').innerHTML=drinks.map(d=>`<button class="drink-card ${state.profile.drinkId===d.id?'selected':''}" data-drink="${esc(d.id)}" data-drink-category="${esc(d.cat)}" type="button">${state.profile.drinkId===d.id?'<span class="drink-selected-mark">✓</span>':''}${bottleImageMarkup(d,'grid')}<span class="drink-name">${esc(d.name)}</span><span class="drink-category">${esc(d.cat)}</span></button>`).join('');
+ $('#drink-selection-note').textContent=`Сейчас выбран: ${currentDrink().name}.`;
 }
 function renderProfile(){
  const p=state.profile;$('#profile-avatar').src=safeImage(p.avatar);$('#profile-name').value=p.name||'';
@@ -270,8 +313,22 @@ async function saveProfile(){const name=$('#profile-name').value.trim().slice(0,
 async function uploadProfilePhoto(file){if(!file)return;try{const url=await uploadFile(file);state.profile.avatar=url;state.profile.avatarId='custom';persistProfile();if(state.fb)await saveProfileCloud();await updateMySeat();renderProfile();renderTable();notice(state.fb?'Фото сохранено и синхронизировано.':'Фото сохранено на этом устройстве; при следующем подключении оно синхронизируется.')}catch(e){notice(fbError(e))}}
 function fileAsDataUrl(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
 async function addCustomDrink(form){const fd=new FormData(form);const name=String(fd.get('name')||'').trim();if(!name)throw new Error('Укажи название напитка.');const file=fd.get('photo');let photo='';if(file&&file.size)photo=await uploadFile(file);const id='custom-'+Date.now();const drink={id,name,brand:'Мой напиток',cat:String(fd.get('category')||'Своё'),glass:String(fd.get('glass')||'tumbler'),color:safeColor(String(fd.get('color')||'#c68a32')),emoji:'🍾',photo};state.customDrinks.push(drink);save(STORE.customDrinks,state.customDrinks);if(state.fb)await saveProfileCloud();closeModal('custom-drink-modal');form.reset();await selectDrink(id);notice('Твой напиток добавлен в барную карту.')}
-async function sendToast(){const text=$('#toast-text').value;if(!text.trim()){notice('Напиши тост или нажми «Сгенерить».');return}if(!inRoom()){notice('Сначала создай застолье или присоединись к друзьям.');return}try{const {D,db}=state.fb;await D.set(D.ref(db,roomPath(state.roomCode,'toast/latest')),{uid:state.uid,name:state.profile.name,avatar:state.profile.avatar,text,at:D.serverTimestamp()});$('#toast-text').value='';notice('Тост прозвучал за общим столом!')}catch(e){notice(fbError(e))}}
-function generateToast(){const text=TOASTS[Math.floor(Math.random()*TOASTS.length)];$('#toast-text').value=text;$('#toast-text').focus();notice('Подобрали тост. Нажми «Предложить тост», чтобы поделиться им.')}
+async function publishToast(text){
+ text=String(text||'').trim();
+ if(!text){notice('Напиши тост или нажми «Сгенерить».');return}
+ if(!inRoom()){notice('Сначала создай застолье или присоединись к друзьям.');return}
+ try{
+  const {D,db}=state.fb;
+  const audience=Object.fromEntries(Object.keys(state.seats||{}).map(uid=>[uid,true]));
+  await D.set(D.ref(db,roomPath(state.roomCode,'toast/latest')),{uid:state.uid,name:state.profile.name,avatar:state.profile.avatar,text,audience,at:D.serverTimestamp()});
+  state.toastAcks={};
+  $('#toast-text').value='';
+  setSection('table');
+  notice('Тост прозвучал! Возвращаемся к столу.');
+ }catch(e){notice(fbError(e))}
+}
+async function sendToast(){await publishToast($('#toast-text').value)}
+async function generateToast(){const text=TOASTS[Math.floor(Math.random()*TOASTS.length)];$('#toast-text').value=text;await publishToast(text)}
 function renderLatestToast(){const t=state.toast;$('#last-toast-text').textContent=t?.text||'Здесь появятся добрые слова, которыми поделятся за вашим столом.';$('#last-toast-author').textContent=t?.name?'Предложил(а): '+t.name:''}
 async function clink(){
  if(!inRoom())return notice('Сначала соберёмся за общим столом.');
@@ -279,7 +336,8 @@ async function clink(){
  try{
   const {D,db}=state.fb;
   if(state.toast?.at){
-   const at=Number(state.toast.at);
+   const at=Number(state.toast.at),audience=toastAudience();
+   if(!audience.includes(state.uid))return notice('Этот тост прозвучал до вашего прихода — просто присоединяйтесь к разговору.');
    if(Number(state.toastAcks[state.uid])===at)return notice('Ты уже чокнулся. Ждём остальных.');
    await D.set(D.ref(db,roomPath(state.roomCode,'toast/acks/'+state.uid)),at);
   }
@@ -310,7 +368,7 @@ async function leaveRoom(){
   }catch(e){notice(fbError(e))}
   leaveLocalRoom();
 }
-function leaveLocalRoom(){for(const u of state.unsubs.splice(0))try{u()}catch{};$('#shared-audio').pause();state.music=null;state.localMusicMuted=false;if(state.chatUnsub){state.chatUnsub();state.chatUnsub=null}state.roomCode='';state.roomMeta=null;state.seats={};state.seatKeys={};state.toast=null;state.toastAcks={};state.clink=null;state.music=null;save(STORE.room,'');setConnection('Не за столом',false);$('#room-code-display').classList.add('hidden');renderTable();notice('Вы покинули застолье.')}
+function leaveLocalRoom(){for(const u of state.unsubs.splice(0))try{u()}catch{};$('#shared-audio').pause();state.music=null;state.localMusicMuted=false;if(state.chatUnsub){state.chatUnsub();state.chatUnsub=null}state.roomCode='';state.roomMeta=null;state.seats={};state.seatKeys={};state.seatsReady=false;state.toast=null;state.toastAcks={};state.clink=null;state.music=null;save(STORE.room,'');setConnection('Не за столом',false);$('#room-code-display').classList.add('hidden');renderTable();notice('Вы покинули застолье.')}
 async function invite(){if(!state.roomCode)return showRoomModal('create');const link=location.origin+location.pathname+'?room='+state.roomCode;try{await navigator.clipboard.writeText(`Присоединяйся к Бухарикам! Код: ${state.roomCode}\n${link}`);notice('Приглашение скопировано.')}catch{showRoomModal('waiting')}}
 function pairPath(peer){const a=[state.uid,peer].sort();return `buhariki/v1/directMessages/${a[0]}/${a[1]}`}
 function openChat(peer=null){state.chatMode=peer?'private':'public';state.chatPeer=peer;$('#chat-modal-title').textContent=peer?(state.profile.friends[peer]?.alias||state.profile.friends[peer]?.name||'Личное сообщение'):'Наш разговор';openModal('chat-modal');subscribeChat();}

@@ -4,7 +4,7 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.5'
+VERSION = '0.1.6'
 
 class Parser(HTMLParser):
     def __init__(self):
@@ -63,8 +63,11 @@ if 'yuchNetwork' in rules:
     raise SystemExit('FAIL: YUCH Network rules must not be copied into the Buhariki project')
 if 'numChildren' in json.dumps(rules):
     raise SystemExit('FAIL: unsupported numChildren() in Realtime Database rules')
-if 'acks' not in rules['buhariki']['v1']['rooms']['$code']['toast']:
+toast_rules = rules['buhariki']['v1']['rooms']['$code']['toast']
+if 'acks' not in toast_rules:
     raise SystemExit('FAIL: toast acknowledgement rules are missing')
+if 'audience' not in toast_rules['latest'] or 'audience' not in toast_rules['acks']['$uid']['.write']:
+    raise SystemExit('FAIL: toast audience snapshot is not protected by rules')
 if not all(f'seat{i}' in json.dumps(rules) for i in range(6)):
     raise SystemExit('FAIL: six fixed seat keys are missing from rules')
 
@@ -78,6 +81,13 @@ if "window.BUHARIKI_FIREBASE_CONFIG" not in app or "window.BUHARIKI_FIREBASE_CON
     raise SystemExit('FAIL: Firebase config global mismatch')
 if './assets/beer-mug-logo.svg' not in sw:
     raise SystemExit('FAIL: beer mug logo is not precached')
+for asset in ('./assets/art/club-wall.webp', './assets/art/club-food.webp'):
+    if asset not in sw:
+        raise SystemExit('FAIL: club table artwork is not precached: ' + asset)
+if 'toast-connector' in html or 'toast-connector' in app:
+    raise SystemExit('FAIL: obsolete dotted toast connector remains')
+if 'state.toast.audience' not in app or 'joinedAt' not in app:
+    raise SystemExit('FAIL: toast audience snapshot / legacy join-time handling missing')
 if "const VERSION='" + VERSION + "'" not in sw:
     raise SystemExit('FAIL: Service Worker version mismatch')
 if f'name="yuch-version" content="{VERSION}"' not in html:
@@ -135,5 +145,6 @@ print('PASS: standalone Firebase rules contain only Buhariki; root remains close
 print('PASS: Firebase Storage dependency removed for Spark')
 print('PASS: 10 male + 10 female avatars')
 print('PASS: Firebase rule expression delimiters balanced')
-print('PASS: per-participant toast acknowledgements are protected by rules')
+print('PASS: per-participant toast acknowledgements and frozen audience are protected by rules')
+print('PASS: photographic club wall and food spread are precached; no toast connector')
 print('PASS: PWA version handshake:', VERSION)
