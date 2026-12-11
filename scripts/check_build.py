@@ -4,7 +4,7 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.3'
+VERSION = '0.1.5'
 
 class Parser(HTMLParser):
     def __init__(self):
@@ -63,6 +63,8 @@ if 'yuchNetwork' in rules:
     raise SystemExit('FAIL: YUCH Network rules must not be copied into the Buhariki project')
 if 'numChildren' in json.dumps(rules):
     raise SystemExit('FAIL: unsupported numChildren() in Realtime Database rules')
+if 'acks' not in rules['buhariki']['v1']['rooms']['$code']['toast']:
+    raise SystemExit('FAIL: toast acknowledgement rules are missing')
 if not all(f'seat{i}' in json.dumps(rules) for i in range(6)):
     raise SystemExit('FAIL: six fixed seat keys are missing from rules')
 
@@ -133,4 +135,5 @@ print('PASS: standalone Firebase rules contain only Buhariki; root remains close
 print('PASS: Firebase Storage dependency removed for Spark')
 print('PASS: 10 male + 10 female avatars')
 print('PASS: Firebase rule expression delimiters balanced')
+print('PASS: per-participant toast acknowledgements are protected by rules')
 print('PASS: PWA version handshake:', VERSION)

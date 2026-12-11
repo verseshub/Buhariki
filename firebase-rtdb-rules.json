@@ -185,6 +185,13 @@
                 "$other": {
                   ".validate": false
                 }
+              },
+              "acks": {
+                ".read": "auth != null && (root.child('buhariki/v1/rooms/' + $code + '/seats/seat0/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat1/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat2/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat3/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat4/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat5/uid').val() === auth.uid)",
+                "$uid": {
+                  ".write": "auth != null && newData.isNumber() && newData.val() === root.child('buhariki/v1/rooms/' + $code + '/toast/latest/at').val() && ((auth.uid === $uid && (root.child('buhariki/v1/rooms/' + $code + '/seats/seat0/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat1/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat2/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat3/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat4/uid').val() === auth.uid || root.child('buhariki/v1/rooms/' + $code + '/seats/seat5/uid').val() === auth.uid)) || ($uid === 'ai-buharik' && auth.uid === root.child('buhariki/v1/rooms/' + $code + '/meta/hostUid').val() && (root.child('buhariki/v1/rooms/' + $code + '/seats/seat0/uid').val() === 'ai-buharik' || root.child('buhariki/v1/rooms/' + $code + '/seats/seat1/uid').val() === 'ai-buharik' || root.child('buhariki/v1/rooms/' + $code + '/seats/seat2/uid').val() === 'ai-buharik' || root.child('buhariki/v1/rooms/' + $code + '/seats/seat3/uid').val() === 'ai-buharik' || root.child('buhariki/v1/rooms/' + $code + '/seats/seat4/uid').val() === 'ai-buharik' || root.child('buhariki/v1/rooms/' + $code + '/seats/seat5/uid').val() === 'ai-buharik')))",
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999"
+                }
               }
             },
             "clink": {

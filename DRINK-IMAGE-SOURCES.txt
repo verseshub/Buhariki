@@ -1,0 +1,35 @@
+Brand bottle packshots used in the drinks catalogue (loaded over HTTPS; the PWA caches each image after the first successful online view).
+
+Jack Daniel's Old No.7
+https://www.tipple.com.my/jack-daniel-s-old-no.7-tennessee-whiskey-1000ml/
+Image: https://barcodepedia.com/uploads/images/product/05099873089798/front-cb662986.png
+
+Jameson Original
+https://www.drinksupermarket.com/jameson-original-irish-whiskey-70cl
+Image: https://www.drinksupermarket.com/media/catalog/product/cache/53e80ef3a0dd25a1ec7d11af672744d9/j/a/jameson-original-irish-whiskey-70cl_3.jpg
+
+Absolut Vodka Original
+https://www.iceland.co.uk/p/absolut-original-swedish-vodka-70cl/71748.html
+Image: https://assets.iceland.co.uk/i/iceland/absolut_original_swedish_vodka_70cl_71748_T1.jpg
+
+Baileys Original Irish Cream
+https://prikeshop.lt/product/baileys-original-irish-cream-liqueur-0-5-l/
+Image: https://images.cdn.shop.supervalu.ie/zoom/1019576000_1
+
+Heineken Lager
+https://www.mmihomedelivery.ae/product/heineken-bottle-12-x-355cl-35930-12
+Image: https://images.cdn.europe-west1.gcp.commercetools.com/723b2575-66c7-4d92-ae49-82bf1d168d26/00-404888-0174100550-q-J3Dnc1.jpg
+
+Martini Asti
+https://whiskyxl.nl/nl/sparkling/941-martini-asti-spumante-75cl-8000570435402.html
+Image: https://whiskyxl.nl/2723-large_default/martini-asti-spumante-75cl.jpg
+
+Hennessy VS
+https://www.hennessy.com/fr-fr/stories/hennessy-forest-destination-programme
+Image: https://www.hennessy.com/sites/hennessy/files/styles/square_2000x2000/public/2024-08/hny_vs_packshot_2000x2000.jpg?itok=-_sWvaRR
+
+Bacardi Carta Blanca
+https://emedovina.cz/bacardi-carta-blanca-rum-700-ml
+Image: https://emedovina.cz/15472-thickbox_default/bacardi-carta-blanca-rum-700-ml.jpg
+
+If a source host blocks embedding, the app falls back to a locally rendered bottle illustration. The user can also upload their own bottle photo from the custom drink form.

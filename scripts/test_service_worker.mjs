@@ -27,6 +27,7 @@ const caches = {
 
 const self = {
   registration: { scope },
+  location: new URL(scope),
   navigator: { onLine: true },
   clients: { async claim() {} },
   async skipWaiting() {},
@@ -40,6 +41,7 @@ async function fakeFetch(request) {
     return new Response(html, { status: 200, headers: { 'content-type': 'text/html' } });
   }
   const parsed = new URL(url);
+  if (parsed.origin === 'https://cdn.example.com') return new Response('cached bottle image', { status: 200, headers: { 'content-type': 'image/jpeg' } });
   const rel = parsed.pathname.replace('/buhariki/', '');
   const local = path.join(ROOT, rel);
   if (fs.existsSync(local) && fs.statSync(local).isFile()) {
@@ -65,6 +67,7 @@ const required = [
   'index.html', 'styles.css', 'app.js', 'firebase-config.js', 'manifest.webmanifest',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-touch-icon.png',
   'assets/art/table-scene.webp', 'assets/art/paper.webp', 'assets/ai-avatar.svg',
+  'assets/food/sandwiches.svg', 'assets/food/salad.svg', 'assets/food/fruit.svg', 'assets/food/cheese.svg', 'assets/food/canapes.svg',
   ...['male', 'female'].flatMap(kind => Array.from({ length: 10 }, (_, i) => `assets/avatars/${kind}-${String(i + 1).padStart(2, '0')}.webp`))
 ];
 for (const file of required) {
@@ -82,7 +85,7 @@ listeners.fetch({
   respondWith(p) { offlineResponse = p; }
 });
 const offline = await offlineResponse;
-if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.1.3"')) {
+if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.1.5"')) {
   throw new Error('Offline navigation did not return the current cached document');
 }
 
@@ -99,6 +102,27 @@ if (!online || !online.ok || fetchLog.length <= before) throw new Error('Network
 
 console.log('PASS: Service Worker install and complete static precache');
 console.log('PASS: cached root navigation alias');
-console.log('PASS: offline navigation fallback returns version 0.1.3');
+console.log('PASS: offline navigation fallback returns version 0.1.5');
 console.log('PASS: online navigation attempts network before cache fallback');
+// Activation removes caches left by the superseded 0.1.4 draft and older builds.
+stores.set('buhariki-v014', new Map());
+stores.set('buhariki-v013', new Map());
+let activationPromise;
+listeners.activate({ waitUntil(p) { activationPromise = p; } });
+await activationPromise;
+const afterActivation = await caches.keys();
+if (afterActivation.includes('buhariki-v014') || afterActivation.includes('buhariki-v013')) throw new Error('Legacy draft cache was not removed');
+console.log('PASS: superseded draft caches removed on activation');
+// Cross-origin branded product images are cached after their first online view.
+const remoteUrl = 'https://cdn.example.com/jack-daniels.jpg';
+let remoteResponse;
+listeners.fetch({
+  request: { method: 'GET', mode: 'no-cors', destination: 'image', url: remoteUrl },
+  respondWith(p) { remoteResponse = p; }
+});
+const remote = await remoteResponse;
+if (!remote || !remote.ok) throw new Error('Remote bottle image fetch failed');
+const cachedRemote = await cache.match(remoteUrl);
+if (!cachedRemote) throw new Error('Remote bottle image was not cached');
 console.log('PASS: cached assets:', required.length + 1);
+console.log('PASS: remote bottle images cached after first online load');
