@@ -4,7 +4,7 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.2.0'
+VERSION = '0.2.1'
 
 class Parser(HTMLParser):
     def __init__(self):
@@ -164,6 +164,17 @@ print('PASS: 10 male + 10 female avatars')
 print('PASS: Firebase rule expression delimiters balanced')
 print('PASS: per-participant toast acknowledgements and frozen audience are protected by rules')
 print('PASS: photographic club wall and food spread are precached; no toast connector')
+if 'IDLE_TIMEOUT_MS=15*60*1000' not in app or 'lastActiveAt' not in app or 'presenceEnabled' not in app:
+    raise SystemExit('FAIL: 15-minute idle cleanup/presence fields missing')
+if 'restoreRoom()' in app or "roomCode:load(STORE.room" in app:
+    raise SystemExit('FAIL: automatic previous-room restoration remains')
+if 'presence' not in rules['buhariki']['v1']['rooms']['$code'] or 'lastActiveAt' not in json.dumps(rules):
+    raise SystemExit('FAIL: Firebase presence / lastActiveAt rules missing')
+if 'hostUid' not in rules['buhariki']['v1']['rooms']['$code']['meta'] or '.write' not in rules['buhariki']['v1']['rooms']['$code']['meta']['hostUid']:
+    raise SystemExit('FAIL: secure host transfer rule missing')
+if 'id=\"idle-note\"' not in html:
+    raise SystemExit('FAIL: idle timeout notice missing from UI')
+print('PASS: 15-minute idle timeout, Firebase presence, host succession, and no automatic room restore')
 print('PASS: PWA version handshake:', VERSION)
 print('PASS: Agora voice client uses Firebase ID tokens and the protected Cloudflare Worker')
 print('PASS: Agora SDK is lazy-loaded and excluded from offline precache')

@@ -225,3 +225,5 @@
 @keyframes voice-pulse{0%,100%{opacity:1}50%{opacity:.4}}
 @keyframes voice-speaking{from{filter:brightness(1)}to{filter:brightness(1.16)}}
 @media(max-width:390px){.voice-panel{padding:10px}.voice-panel-actions{gap:6px}.voice-panel-actions .btn{font-size:12px;padding:8px 11px}.voice-panel-copy strong{font-size:13px}.voice-panel-copy small{font-size:11px}}
+
+.idle-note{text-align:center;color:rgba(244,224,185,.78);font-size:11px;line-height:1.4;margin:5px auto 0;max-width:520px}

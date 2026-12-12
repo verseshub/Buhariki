@@ -1,0 +1,26 @@
+BUHARIKI 0.2.1 — ACCEPTANCE REPORT
+
+PASS
+- JavaScript syntax: app.js, service-worker.js.
+- Firebase Rules JSON parsing and balanced expressions.
+- Existing standalone Firebase namespace preserved; root .read/.write remain false.
+- Presence path is scoped to authenticated UID + unique connection ID.
+- onDisconnect removes only the current presence connection, not a seat path that could be reused by another user.
+- Participant activity timestamp and 15-minute idle timeout are implemented.
+- Seat cleanup uses presence + lastActiveAt; AI seats are not idle-pruned.
+- Host succession is implemented for explicit host exit and orphaned host recovery.
+- Explicit exit clears local room state and the stored room code.
+- App startup no longer auto-restores the previous room.
+- Empty-room re-entry clears previous toast, acknowledgements, clink, public chat and music state.
+- Service Worker version bumped to 0.2.1; navigation remains network-first with cached fallback.
+- Static resource inventory and manifest checks passed.
+- ZIP integrity checked.
+
+NOT TESTED
+- Actual Firebase Rules publication/compilation in the user's Firebase Console.
+- Real multi-device presence and host transfer.
+- Real 15-minute idle timeout on iPhone (timer throttling/background behavior).
+- Real Agora call teardown on idle removal.
+- Real iPhone PWA update and airplane-mode reload.
+
+The release is a test candidate until the user publishes the rules and app, then tests it on multiple devices.
