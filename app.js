@@ -1,5 +1,6 @@
+import { createAgoraVoiceController } from './agora-voice.js';
 const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
-const APP_VERSION='0.1.6';
+const APP_VERSION='0.2.0';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -105,8 +106,13 @@ function bottleImageMarkup(drink,mode='grid'){
 }
 
 const BUILTIN_TRACKS=[]; // Add licensed MP3 files under assets/music and register them here in a later update.
-const state={localMusicMuted:false,profile:load(STORE.profile,DEFAULT_PROFILE),customDrinks:load(STORE.customDrinks,[]),tracks:load(STORE.tracks,BUILTIN_TRACKS),section:'table',category:'Все',roomCode:load(STORE.room,''),roomMeta:null,seats:{},seatKeys:{},seatsReady:false,migratingToastAudience:false,toast:null,toastAcks:{},clink:null,music:null,fb:null,uid:null,serverOffset:0,unsubs:[],chatUnsub:null,chatMode:'public',chatPeer:null,chatMessages:[],sound:true,localPlaying:false,selectedTrack:0,aiTyping:false};
+const state={localMusicMuted:false,profile:load(STORE.profile,DEFAULT_PROFILE),customDrinks:load(STORE.customDrinks,[]),tracks:load(STORE.tracks,BUILTIN_TRACKS),section:'table',category:'Все',roomCode:load(STORE.room,''),roomMeta:null,seats:{},seatKeys:{},seatsReady:false,migratingToastAudience:false,toast:null,toastAcks:{},clink:null,music:null,fb:null,uid:null,serverOffset:0,unsubs:[],chatUnsub:null,chatMode:'public',chatPeer:null,chatMessages:[],sound:true,localPlaying:false,selectedTrack:0,aiTyping:false,voice:{status:'idle',message:'',joining:false,connected:false,muted:false,participantCount:0,sdkReady:false},voiceSpeakers:new Set()};
 state.profile={...DEFAULT_PROFILE,...state.profile,friends:state.profile?.friends||{}};
+const voiceController=createAgoraVoiceController({
+ getContext:()=>({roomCode:state.roomCode,uid:state.uid,auth:state.fb?.auth}),
+ onState:voiceState=>{state.voice=voiceState;renderVoiceControls()},
+ onSpeakers:ids=>{state.voiceSpeakers=new Set(ids.map(String));updateVoiceSpeakerCards()}
+});
 const allDrinks=()=>[...DRINKS,...state.customDrinks];
 function normalizeDrinkSelection(){if(!allDrinks().some(d=>d.id===state.profile.drinkId&&(d.photo||d.custom)))state.profile.drinkId=DRINKS.find(d=>d.photo)?.id||DRINKS[0].id}
 normalizeDrinkSelection();
@@ -209,10 +215,10 @@ function subscribeRoom(code){
  listen(roomPath(code,'toast/acks'),acks=>{state.toastAcks=acks||{};renderTable()});
  listen(roomPath(code,'clink'),clink=>{if(clink&&(!state.clink||clink.seq!==state.clink.seq)){state.clink=clink;renderTable();if(state.sound)playClinkSound()}});
  if(state.fb){listen('buhariki/v1/profiles/'+state.uid+'/friends',friends=>{if(friends){state.profile.friends={...state.profile.friends,...friends};persistProfile();renderProfile()}})}
- setConnection('За столом',true);showApp();
+ setConnection('За столом',true);showApp();voiceController.preload().catch(error=>console.warn('Agora preload',error));renderVoiceControls();
 }
 
-function renderRoomState(){const count=Object.keys(state.seats||{}).length;const host=isHost();$('#room-status-text').textContent=count===1?'Ждём друзей':`За столом ${count} ${count===2?'человека':count<5?'человека':'человек'}`;$('#room-code-display').classList.remove('hidden');$('#room-code-value').textContent=state.roomCode||'000';$('#table-empty').classList.toggle('hidden',count>0);$('#clink-button').disabled=count<2;$('#add-ai-table').disabled=!host||count>=6||!!state.seats['ai-buharik'];$('#table-hint').textContent=count===1?'Стол готов — отправь код друзьям.':count===6?'Все места заняты. Самое время чокнуться!':count<1?'Отправь код друзьям — они смогут занять свободные места.':'Все на месте? Можно чокнуться или предложить тост.';if(count===1){$('#table-empty').classList.add('hidden')}else if(count>1){$('#table-empty').classList.add('hidden')}renderTable();}
+function renderRoomState(){const count=Object.keys(state.seats||{}).length;const host=isHost();$('#room-status-text').textContent=count===1?'Ждём друзей':`За столом ${count} ${count===2?'человека':count<5?'человека':'человек'}`;$('#room-code-display').classList.remove('hidden');$('#room-code-value').textContent=state.roomCode||'000';$('#table-empty').classList.toggle('hidden',count>0);$('#clink-button').disabled=count<2;$('#add-ai-table').disabled=!host||count>=6||!!state.seats['ai-buharik'];$('#table-hint').textContent=count===1?'Стол готов — отправь код друзьям.':count===6?'Все места заняты. Самое время чокнуться!':count<1?'Отправь код друзьям — они смогут занять свободные места.':'Все на месте? Можно чокнуться или предложить тост.';if(count===1){$('#table-empty').classList.add('hidden')}else if(count>1){$('#table-empty').classList.add('hidden')}renderTable();renderVoiceControls();}
 function seatPositions(n){
  const layouts={
   1:[[50,78]],
@@ -271,7 +277,7 @@ function renderTable(){
   const acked=!!(isInAudience&&Number(state.toastAcks[seat.uid])===Number(state.toast.at));
   const recentClink=state.clink&&state.clink.uid===seat.uid&&(Date.now()+state.serverOffset)-(state.clink.at||Date.now())<2400;
   const bottleMarkup=bottleImageMarkup(drink,'small');
-  const card=document.createElement('div');card.className='seat-card'+((acked||recentClink)?' clinking':'');card.style.left=pos[0]+'%';card.style.top=pos[1]+'%';card.dataset.uid=seat.uid;
+  const card=document.createElement('div');card.className='seat-card'+((acked||recentClink)?' clinking':'');if(state.voiceSpeakers?.has(String(seat.uid)))card.classList.add('speaking');card.style.left=pos[0]+'%';card.style.top=pos[1]+'%';card.dataset.uid=seat.uid;
   card.innerHTML=`<div class="seat-chair-back" aria-hidden="true"></div><div class="seat-avatar-wrap"><img class="seat-avatar" src="${esc(avatar)}" alt=""><span class="seat-glass">${glassSvg(drink)}</span></div><div class="seat-label">${esc(seat.name||'Гость')}${seat.isAI?' ✦':''}</div><div class="seat-drink-row">${bottleMarkup?`<span class="seat-bottle">${bottleMarkup}</span>`:''}<div class="seat-drink">${esc(drink.name||'Напиток')}</div></div>${placeSettingSvg()}`;
   layer.append(card);
  });
@@ -286,6 +292,7 @@ function renderTable(){
  else if(state.toast?.at&&myAck)$('#table-hint').textContent='Вы уже чокнулись. Ждём остальных участников, которые были за столом при тосте.';
  else if(state.toast?.at)$('#table-hint').textContent='Нажмите «Чокнуться», чтобы поддержать тост.';
  if(state.clink&&(Date.now()+state.serverOffset)-(state.clink.at||0)<2200){setTimeout(()=>{if(state.clink)renderTable()},2300)}
+ renderVoiceControls();
 }
 
 async function syncFriendsFromRoom(){if(!inRoom())return;const others=Object.values(state.seats).filter(s=>s.uid&&s.uid!==state.uid&&!s.isAI);for(const s of others){const existing=state.profile.friends[s.uid]||{};const f={uid:s.uid,name:s.name||'Собутыльник',avatar:s.avatar||'',alias:existing.alias||s.name||'Собутыльник'};state.profile.friends[s.uid]=f;saveFriend(f).catch(()=>{})}renderProfile()}
@@ -359,6 +366,7 @@ async function addAiToTable(){
 async function leaveRoom(){
   if(!state.roomCode)return;
   const code=state.roomCode,host=isHost();
+  await voiceController.leave({silent:true});
   try{
     if(state.fb&&state.roomMeta){
       const {D,db}=state.fb;
@@ -368,7 +376,7 @@ async function leaveRoom(){
   }catch(e){notice(fbError(e))}
   leaveLocalRoom();
 }
-function leaveLocalRoom(){for(const u of state.unsubs.splice(0))try{u()}catch{};$('#shared-audio').pause();state.music=null;state.localMusicMuted=false;if(state.chatUnsub){state.chatUnsub();state.chatUnsub=null}state.roomCode='';state.roomMeta=null;state.seats={};state.seatKeys={};state.seatsReady=false;state.toast=null;state.toastAcks={};state.clink=null;state.music=null;save(STORE.room,'');setConnection('Не за столом',false);$('#room-code-display').classList.add('hidden');renderTable();notice('Вы покинули застолье.')}
+function leaveLocalRoom(){voiceController.leave({silent:true}).catch(()=>{});for(const u of state.unsubs.splice(0))try{u()}catch{};$('#shared-audio').pause();state.music=null;state.localMusicMuted=false;if(state.chatUnsub){state.chatUnsub();state.chatUnsub=null}state.roomCode='';state.roomMeta=null;state.seats={};state.seatKeys={};state.seatsReady=false;state.toast=null;state.toastAcks={};state.clink=null;state.music=null;save(STORE.room,'');setConnection('Не за столом',false);$('#room-code-display').classList.add('hidden');renderTable();notice('Вы покинули застолье.')}
 async function invite(){if(!state.roomCode)return showRoomModal('create');const link=location.origin+location.pathname+'?room='+state.roomCode;try{await navigator.clipboard.writeText(`Присоединяйся к Бухарикам! Код: ${state.roomCode}\n${link}`);notice('Приглашение скопировано.')}catch{showRoomModal('waiting')}}
 function pairPath(peer){const a=[state.uid,peer].sort();return `buhariki/v1/directMessages/${a[0]}/${a[1]}`}
 function openChat(peer=null){state.chatMode=peer?'private':'public';state.chatPeer=peer;$('#chat-modal-title').textContent=peer?(state.profile.friends[peer]?.alias||state.profile.friends[peer]?.name||'Личное сообщение'):'Наш разговор';openModal('chat-modal');subscribeChat();}
@@ -383,9 +391,53 @@ async function playTrack(index){if(!state.tracks.length)return notice('Снач�
 async function toggleMusic(){const audio=$('#shared-audio');if(inRoom()&&!isHost()){if(audio.paused){if(!state.music?.trackUrl)return notice('Ведущий ещё не включил музыку.');state.localMusicMuted=false;const elapsed=Math.max(0,((Date.now()+state.serverOffset)-(state.music.startedAt||Date.now()))/1000);if(audio.src!==state.music.trackUrl)audio.src=state.music.trackUrl;audio.currentTime=elapsed;try{await audio.play();$('#music-play').textContent='Ⅱ';$('.vinyl')?.classList.add('playing')}catch{notice('Нажми ещё раз, чтобы разрешить звук.')}}else{state.localMusicMuted=true;audio.pause();$('#music-play').textContent='▶';$('.vinyl')?.classList.remove('playing')}return}if(audio.paused){if(!audio.src)return playTrack(state.selectedTrack);await audio.play();state.localPlaying=true;$('#music-play').textContent='Ⅱ';$('.vinyl')?.classList.add('playing');if(inRoom()&&isHost()){const {D,db}=state.fb;await D.update(D.ref(db,roomPath(state.roomCode,'meta/music')),{playing:true,startedAt:Date.now()+state.serverOffset,by:state.uid})}}else{audio.pause();state.localPlaying=false;$('#music-play').textContent='▶';$('.vinyl')?.classList.remove('playing');if(inRoom()&&isHost()){const {D,db}=state.fb;await D.update(D.ref(db,roomPath(state.roomCode,'meta/music')),{playing:false,by:state.uid})}}}
 function syncRoomMusic(music){state.music=music;if(!music?.trackUrl)return;const audio=$('#shared-audio');if(inRoom()&&!isHost()&&state.localMusicMuted)return;if(audio.src!==music.trackUrl)audio.src=music.trackUrl;if(music.playing){const elapsed=Math.max(0,((Date.now()+state.serverOffset)-(music.startedAt||Date.now()))/1000);if(Math.abs(audio.currentTime-elapsed)>2)audio.currentTime=elapsed;audio.play().then(()=>{$('#music-play').textContent='Ⅱ';$('.vinyl')?.classList.add('playing')}).catch(()=>notice('Нажми воспроизведение, чтобы разрешить звук.'))}else{audio.pause();state.localMusicMuted=false;$('#music-play').textContent='▶';$('.vinyl')?.classList.remove('playing')}if(music.title)$('#music-track-title').textContent=music.title}
 function showProfilePhotoPicker(){$('#profile-photo-input').click()}
+function updateVoiceSpeakerCards(){
+ $$('.seat-card').forEach(card=>card.classList.toggle('speaking',state.voiceSpeakers.has(String(card.dataset.uid))));
+}
+function renderVoiceControls(){
+ const panel=$('#voice-panel');if(!panel)return;
+ const activeRoom=inRoom();panel.classList.toggle('hidden',!activeRoom);
+ const voice=state.voice||{};
+ const status=$('#voice-status-text'),detail=$('#voice-status-detail'),dot=$('#voice-status-dot');
+ const join=$('#voice-join'),mute=$('#voice-mute'),leave=$('#voice-leave');
+ if(!activeRoom){join.disabled=true;mute.disabled=true;leave.disabled=true;return}
+ const labels={
+  idle:['Голосовой чат выключен','Подключитесь, чтобы разговаривать с участниками.'],
+  loading:['Загружаем голосовой модуль…','Это делается один раз на устройстве.'],
+  joining:['Подключаемся к голосу…','Разрешите доступ к микрофону, если браузер спросит.'],
+  ready:['Голосовой модуль готов','Можно подключаться к разговору.'],
+  'ready-retry':['Голосовой модуль готов','Нажмите «Подключить голос» ещё раз, чтобы включить микрофон.'],
+  connected:['Голосовой чат подключён',`В голосе сейчас: ${voice.participantCount||1}`],
+  reconnecting:['Восстанавливаем связь…','Пока не закрывайте приложение.'],
+  warning:['Проблема с голосовой связью',voice.message||'Попробуйте переподключиться.'],
+  autoplay:['Нужно разрешить воспроизведение звука',voice.message||'Коснитесь экрана и проверьте звук.'],
+  unavailable:['Голосовой модуль пока недоступен',voice.message||'Проверьте интернет и повторите.'],
+  error:['Не удалось подключить голос',voice.message||'Попробуйте ещё раз.']
+ };
+ const [title,description]=labels[voice.status]||labels.idle;
+ status.textContent=title;detail.textContent=voice.message&&['warning','autoplay','unavailable','error'].includes(voice.status)?voice.message:description;
+ dot.classList.toggle('connected',!!voice.connected);dot.classList.toggle('busy',!!voice.joining||voice.status==='reconnecting');
+ join.disabled=!!voice.joining||!!voice.connected;join.textContent=voice.joining?'Подключаемся…':voice.status==='ready-retry'?'Подключить голос':'Подключить голос';
+ mute.disabled=!voice.connected;mute.textContent=voice.muted?'Включить микрофон':'Выключить микрофон';
+ leave.disabled=!voice.connected&&!voice.joining;
+}
+function voiceErrorText(error){
+ const name=error?.name||'',code=error?.code||'',message=error?.message||'';
+ if(name==='NotAllowedError'||name==='PermissionDeniedError'||/PERMISSION_DENIED|PERMISSION_DENIED|NOT_ALLOWED/i.test(code+' '+message))return 'Браузер не разрешил доступ к микрофону. Разрешите микрофон для verseshub.github.io в настройках сайта.';
+ if(name==='NotFoundError'||/DEVICE_NOT_FOUND/i.test(code))return 'Не найден микрофон. Проверьте подключение устройства.';
+ if(/NotReadableError|TrackStartError/i.test(name))return 'Микрофон занят другим приложением. Закройте его и попробуйте снова.';
+ return message||'Не удалось подключиться к голосовому чату.';
+}
+async function joinVoiceCall(){
+ if(!inRoom())return notice('Сначала зайдите за общий стол.');
+ try{await voiceController.join()}catch(error){notice(voiceErrorText(error));console.warn('Agora join failed',error)}
+}
+async function toggleVoiceMute(){
+ try{const muted=await voiceController.toggleMute();notice(muted?'Микрофон выключен':'Микрофон включён')}catch(error){notice(voiceErrorText(error))}
+}
 function bindEvents(){document.addEventListener('click',async e=>{const nav=e.target.closest('[data-section]');if(nav){setSection(nav.dataset.section);return}const seatCard=e.target.closest('.seat-card');if(seatCard){const uid=seatCard.dataset.uid;if(uid&&uid!==state.uid)openChat(uid);return}const cat=e.target.closest('[data-category]');if(cat){state.category=cat.dataset.category;renderDrinks();return}const drink=e.target.closest('[data-drink]');if(drink){await selectDrink(drink.dataset.drink);return}const avatar=e.target.closest('[data-avatar]');if(avatar){state.profile.avatar=avatar.dataset.avatar+'.webp';state.profile.avatar='assets/avatars/'+state.profile.avatar;state.profile.avatarId=avatar.dataset.avatar;persistProfile();if(state.fb)await saveProfileCloud();await updateMySeat();renderProfile();renderTable();return}const dm=e.target.closest('[data-dm]');if(dm){openChat(dm.dataset.dm);return}const rename=e.target.closest('[data-rename]');if(rename){renameFriend(rename.dataset.rename);return}const chat=e.target.closest('[data-chat]');if(chat){if(chat.dataset.chat==='public'){state.chatMode='public';state.chatPeer=null;subscribeChat()}return}const track=e.target.closest('[data-track]');if(track){await playTrack(Number(track.dataset.track));return}if(e.target.closest('[data-close-modal]')){e.target.closest('.modal-backdrop').classList.add('hidden');return}});
 $('#create-room-open').onclick=()=>showRoomModal('create');$('#join-room-open').onclick=()=>showRoomModal('join');$('#profile-open').onclick=()=>{state.section='profile';showApp()};$('#table-create').onclick=()=>showRoomModal('create');$('#table-join').onclick=()=>showRoomModal('join');$('#invite-button').onclick=invite;$('#room-modal-body').addEventListener('click',async e=>{if(e.target.id==='room-create-confirm')await createRoom();if(e.target.id==='room-join-confirm')await joinRoom();if(e.target.id==='room-edit-profile'){closeModal('room-modal');state.section='profile';showApp()}if(e.target.id==='room-wait-done')closeModal('room-modal');if(e.target.id==='copy-room-code')await invite()});$('#room-modal-body').addEventListener('input',e=>{if(e.target.id==='room-code-input')e.target.value=e.target.value.replace(/\D/g,'').slice(0,3)});
-$('#clink-button').onclick=clink;$('#chat-open').onclick=()=>openChat(null);$('#add-ai-table').onclick=addAiToTable;$('#toast-send').onclick=sendToast;$('#toast-generate').onclick=generateToast;$('#custom-drink-open').onclick=()=>openModal('custom-drink-modal');$('#custom-drink-form').onsubmit=async e=>{e.preventDefault();try{await addCustomDrink(e.target)}catch(err){$('#drink-modal-error').textContent=fbError(err)}};$('#profile-photo-button').onclick=showProfilePhotoPicker;$('#profile-photo-input').onchange=e=>uploadProfilePhoto(e.target.files?.[0]);$('#profile-save').onclick=saveProfile;$('#profile-drink-open').onclick=()=>setSection('drinks');$('#add-ai-friend').onclick=addAiFriend;$('#leave-room').onclick=leaveRoom;$('#chat-form').onsubmit=async e=>{e.preventDefault();const input=$('#chat-input'),text=input.value;input.value='';try{await sendMessage(text)}catch(err){notice(fbError(err))}};$('#music-play').onclick=toggleMusic;$('#music-prev').onclick=()=>playTrack(state.selectedTrack-1);$('#music-next').onclick=()=>playTrack(state.selectedTrack+1);$('#music-volume').oninput=e=>$('#shared-audio').volume=Number(e.target.value);$('#shared-audio').ontimeupdate=()=>{const a=$('#shared-audio');if(a.duration)$('#music-progress-fill').style.width=(a.currentTime/a.duration*100)+'%'};$('#sound-toggle').onclick=()=>{state.sound=!state.sound;$('#sound-toggle').classList.toggle('muted',!state.sound);notice(state.sound?'Звук включён':'Звук выключен')};$('#shared-audio').onended=()=>{if(inRoom()&&isHost())playTrack(state.selectedTrack+1).catch(()=>{})};window.addEventListener('online',()=>{if(state.roomCode)ensureFirebase().then(()=>subscribeRoom(state.roomCode)).catch(()=>{});else setConnection('На связи',true)});window.addEventListener('offline',()=>setConnection('Нет интернета',false));}
+$('#clink-button').onclick=clink;$('#voice-join').onclick=joinVoiceCall;$('#voice-mute').onclick=toggleVoiceMute;$('#voice-leave').onclick=()=>voiceController.leave().catch(e=>notice(voiceErrorText(e)));$('#chat-open').onclick=()=>openChat(null);$('#add-ai-table').onclick=addAiToTable;$('#toast-send').onclick=sendToast;$('#toast-generate').onclick=generateToast;$('#custom-drink-open').onclick=()=>openModal('custom-drink-modal');$('#custom-drink-form').onsubmit=async e=>{e.preventDefault();try{await addCustomDrink(e.target)}catch(err){$('#drink-modal-error').textContent=fbError(err)}};$('#profile-photo-button').onclick=showProfilePhotoPicker;$('#profile-photo-input').onchange=e=>uploadProfilePhoto(e.target.files?.[0]);$('#profile-save').onclick=saveProfile;$('#profile-drink-open').onclick=()=>setSection('drinks');$('#add-ai-friend').onclick=addAiFriend;$('#leave-room').onclick=leaveRoom;$('#chat-form').onsubmit=async e=>{e.preventDefault();const input=$('#chat-input'),text=input.value;input.value='';try{await sendMessage(text)}catch(err){notice(fbError(err))}};$('#music-play').onclick=toggleMusic;$('#music-prev').onclick=()=>playTrack(state.selectedTrack-1);$('#music-next').onclick=()=>playTrack(state.selectedTrack+1);$('#music-volume').oninput=e=>$('#shared-audio').volume=Number(e.target.value);$('#shared-audio').ontimeupdate=()=>{const a=$('#shared-audio');if(a.duration)$('#music-progress-fill').style.width=(a.currentTime/a.duration*100)+'%'};$('#sound-toggle').onclick=()=>{state.sound=!state.sound;$('#sound-toggle').classList.toggle('muted',!state.sound);notice(state.sound?'Звук включён':'Звук выключен')};$('#shared-audio').onended=()=>{if(inRoom()&&isHost())playTrack(state.selectedTrack+1).catch(()=>{})};window.addEventListener('online',()=>{if(state.roomCode)ensureFirebase().then(()=>subscribeRoom(state.roomCode)).catch(()=>{});else setConnection('На связи',true)});window.addEventListener('offline',()=>setConnection('Нет интернета',false));window.addEventListener('pagehide',()=>voiceController.leave({silent:true}).catch(()=>{}));}
 async function restoreRoom(){try{await ensureFirebase();const {D,db}=state.fb;const code=state.roomCode;const meta=(await D.get(D.ref(db,roomPath(code,'meta')))).val();if(!meta||meta.status!=='active'||(meta.expiresAt&&meta.expiresAt<Date.now()+state.serverOffset)){state.roomCode='';save(STORE.room,'');return}const seats=(await D.get(D.ref(db,roomPath(code,'seats')))).val()||{};if(!Object.values(seats).some(s=>s.uid===state.uid)){state.roomCode='';save(STORE.room,'');return}subscribeRoom(code)}catch(e){console.warn('restore room',e);setConnection('Нет соединения',false)}}
 function init(){bindEvents();renderDrinks();renderProfile();renderMusic();showWelcome();const roomParam=new URLSearchParams(location.search).get('room');if(roomParam&&/^\d{3}$/.test(roomParam)){showRoomModal('join');setTimeout(()=>{const input=$('#room-code-input');if(input)input.value=roomParam},80)}else if(state.roomCode){setConnection('Подключаемся к столу',false);restoreRoom()}if('serviceWorker'in navigator){navigator.serviceWorker.register('./service-worker.js').catch(e=>console.warn('SW registration',e))}}
 init();

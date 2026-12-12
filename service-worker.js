@@ -1,9 +1,9 @@
-const VERSION='0.1.6';
+const VERSION='0.2.0';
 const PREFIX='buhariki:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
 const ROOT=new URL('./',self.registration.scope).href;
 const DOC=new URL('index.html',ROOT).href;
-const ASSETS=['./index.html','./styles.css','./app.js','./firebase-config.js','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/apple-touch-icon.png','./assets/beer-mug-logo.svg','./assets/art/table-scene.webp','./assets/art/paper.webp','./assets/art/club-wall.webp','./assets/art/club-food.webp','./assets/ai-avatar.svg','./assets/food/sandwiches.svg','./assets/food/salad.svg','./assets/food/fruit.svg','./assets/food/cheese.svg','./assets/food/canapes.svg',...Array.from({length:10},(_,i)=>`./assets/avatars/male-${String(i+1).padStart(2,'0')}.webp`),...Array.from({length:10},(_,i)=>`./assets/avatars/female-${String(i+1).padStart(2,'0')}.webp`)];
+const ASSETS=['./index.html','./styles.css','./app.js','./agora-voice.js','./firebase-config.js','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/apple-touch-icon.png','./assets/beer-mug-logo.svg','./assets/art/table-scene.webp','./assets/art/paper.webp','./assets/art/club-wall.webp','./assets/art/club-food.webp','./assets/ai-avatar.svg','./assets/food/sandwiches.svg','./assets/food/salad.svg','./assets/food/fruit.svg','./assets/food/cheese.svg','./assets/food/canapes.svg',...Array.from({length:10},(_,i)=>`./assets/avatars/male-${String(i+1).padStart(2,'0')}.webp`),...Array.from({length:10},(_,i)=>`./assets/avatars/female-${String(i+1).padStart(2,'0')}.webp`)];
 const abs=p=>new URL(p,ROOT).href;
 async function network(request,ms=1800){const c=new AbortController();let t;try{return await Promise.race([fetch(request,{cache:'no-store',signal:c.signal}),new Promise((_,rej)=>{t=setTimeout(()=>{c.abort();rej(new Error('timeout'))},ms)})])}finally{clearTimeout(t)}}
 async function isCurrent(response){if(!response||!response.ok)return false;try{return (await response.clone().text()).includes('name="yuch-version" content="'+VERSION+'"')}catch{return false}}

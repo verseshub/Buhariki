@@ -4,7 +4,7 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.6'
+VERSION = '0.2.0'
 
 class Parser(HTMLParser):
     def __init__(self):
@@ -18,7 +18,7 @@ class Parser(HTMLParser):
         for key in ('src', 'href'):
             value = attrs.get(key, '')
             if value.startswith('assets/') or value in (
-                'styles.css', 'app.js', 'firebase-config.js', 'manifest.webmanifest', 'service-worker.js'
+                'styles.css', 'app.js', 'agora-voice.js', 'firebase-config.js', 'manifest.webmanifest', 'service-worker.js'
             ):
                 self.resources.append(value)
 
@@ -79,6 +79,8 @@ if "projectId!=='buhariki-yuch'" not in app:
     raise SystemExit('FAIL: client does not guard against the wrong Firebase project')
 if "window.BUHARIKI_FIREBASE_CONFIG" not in app or "window.BUHARIKI_FIREBASE_CONFIG" not in config:
     raise SystemExit('FAIL: Firebase config global mismatch')
+if './agora-voice.js' not in sw:
+    raise SystemExit('FAIL: Agora voice controller is not precached')
 if './assets/beer-mug-logo.svg' not in sw:
     raise SystemExit('FAIL: beer mug logo is not precached')
 for asset in ('./assets/art/club-wall.webp', './assets/art/club-food.webp'):
@@ -88,6 +90,21 @@ if 'toast-connector' in html or 'toast-connector' in app:
     raise SystemExit('FAIL: obsolete dotted toast connector remains')
 if 'state.toast.audience' not in app or 'joinedAt' not in app:
     raise SystemExit('FAIL: toast audience snapshot / legacy join-time handling missing')
+voice = (ROOT / 'agora-voice.js').read_text(encoding='utf-8')
+if "https://buhariki-token.yurmail.workers.dev/rtc/token" not in voice:
+    raise SystemExit('FAIL: Agora token Worker endpoint is not configured')
+if 'AgoraRTC_N-4.24.10.js' not in voice:
+    raise SystemExit('FAIL: pinned Agora Web SDK version is missing')
+if 'getIdToken()' not in voice or 'Authorization:' not in voice:
+    raise SystemExit('FAIL: Firebase ID token is not sent to the token Worker')
+if 'AGORA_APP_CERTIFICATE' in app or 'AGORA_APP_CERTIFICATE' in voice:
+    raise SystemExit('FAIL: Agora App Certificate must never be shipped to the browser')
+if 'createMicrophoneAudioTrack' not in voice or 'setMuted' not in voice or 'newClient.publish' not in voice:
+    raise SystemExit('FAIL: voice publish/mute controls are incomplete')
+if 'voice-join' not in html or 'voice-mute' not in html or 'voice-leave' not in html:
+    raise SystemExit('FAIL: voice controls are missing from the room UI')
+if 'download.agora.io' in sw:
+    raise SystemExit('FAIL: Agora CDN must not be included in offline precache')
 if "const VERSION='" + VERSION + "'" not in sw:
     raise SystemExit('FAIL: Service Worker version mismatch')
 if f'name="yuch-version" content="{VERSION}"' not in html:
@@ -148,3 +165,5 @@ print('PASS: Firebase rule expression delimiters balanced')
 print('PASS: per-participant toast acknowledgements and frozen audience are protected by rules')
 print('PASS: photographic club wall and food spread are precached; no toast connector')
 print('PASS: PWA version handshake:', VERSION)
+print('PASS: Agora voice client uses Firebase ID tokens and the protected Cloudflare Worker')
+print('PASS: Agora SDK is lazy-loaded and excluded from offline precache')

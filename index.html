@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#073e52">
-  <meta name="yuch-version" content="0.1.6">
+  <meta name="yuch-version" content="0.2.0">
   <meta name="description" content="Бухарики — виртуальное застолье для друзей на любом расстоянии.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon-192.png">
@@ -50,6 +50,20 @@
           <div class="room-strip" id="room-strip">
             <div><span class="room-dot"></span><span id="room-status-text">Пока никого нет за столом</span></div>
             <div class="room-code-display hidden" id="room-code-display">Код <b id="room-code-value">000</b></div>
+          </div>
+          <div class="voice-panel hidden" id="voice-panel" aria-live="polite">
+            <div class="voice-panel-status">
+              <span class="voice-status-dot" id="voice-status-dot"></span>
+              <div class="voice-panel-copy">
+                <strong id="voice-status-text">Голосовой чат выключен</strong>
+                <small id="voice-status-detail">Подключитесь, чтобы разговаривать с участниками.</small>
+              </div>
+            </div>
+            <div class="voice-panel-actions">
+              <button class="btn btn-primary btn-small" id="voice-join" type="button">Подключить голос</button>
+              <button class="btn btn-outline btn-small" id="voice-mute" type="button" disabled>Выключить микрофон</button>
+              <button class="btn btn-outline btn-small" id="voice-leave" type="button" disabled>Отключиться</button>
+            </div>
           </div>
           <div class="table-stage" id="table-stage">
             <div class="club-wall-art" aria-hidden="true"></div>
