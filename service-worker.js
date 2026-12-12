@@ -1,4 +1,4 @@
-const VERSION='0.3.1';
+const VERSION='0.3.2';
 const PREFIX='buhariki:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
 const ROOT=new URL('./',self.registration.scope).href;
