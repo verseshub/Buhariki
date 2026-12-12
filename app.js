@@ -251,7 +251,7 @@ function showRoomModal(mode){
  openModal('room-modal');
 }
 
-function fbError(e){const s=String(e?.code||'')+' '+String(e?.message||e);if(/permission-denied|PERMISSION_DENIED/i.test(s))return 'Firebase отклонил доступ. Нужно опубликовать правила Бухариков из комплекта.';if(/operation-not-allowed/i.test(s))return 'В Firebase не включена анонимная авторизация.';if(/api-key-not-valid|API_KEY_INVALID/i.test(s))return 'Google отклонил API-ключ. Проверьте, что опубликованная сборка использует новый ключ Buhariki Web New.';if(/unauthorized-domain/i.test(s))return 'Домен сайта не добавлен в разрешённые домены Firebase Authentication.';if(/network|fetch|load failed/i.test(s))return 'Нет соединения. Проверьте интернет и повторите.';return e?.message||'Не удалось выполнить действие.'}
+function fbError(e){const s=String(e?.code||'')+' '+String(e?.message||e);if(/permission-denied|PERMISSION_DENIED/i.test(s)){console.error('Buhariki Firebase permission denied',{stage:state.firebaseStage||'unknown',code:e?.code||'',message:e?.message||String(e),uid:state.uid,projectId:state.fb?.app?.options?.projectId,databaseURL:state.fb?.db?.app?.options?.databaseURL});return `Firebase отклонил доступ на этапе: ${state.firebaseStage||'неизвестно'}. Код: ${e?.code||'permission-denied'}. Правила повторно пока не публикуй — сначала уточним, какая операция заблокирована.`;}if(/operation-not-allowed/i.test(s))return 'В Firebase не включена анонимная авторизация.';if(/api-key-not-valid|API_KEY_INVALID/i.test(s))return 'Google отклонил API-ключ. Проверьте, что опубликованная сборка использует новый ключ Buhariki Web New.';if(/unauthorized-domain/i.test(s))return 'Домен сайта не добавлен в разрешённые домены Firebase Authentication.';if(/network|fetch|load failed/i.test(s))return 'Нет соединения. Проверьте интернет и повторите.';return e?.message||'Не удалось выполнить действие.'}
 async function ensureFirebase(){if(state.fb)return state.fb;if(!navigator.onLine)throw new Error('Для сетевого застолья нужен интернет.');const [A,U,D]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-database.js')]);const cfg=window.BUHARIKI_FIREBASE_CONFIG;if(!cfg?.databaseURL||cfg.projectId!=='buhariki-yuch')throw new Error('Не найдена конфигурация отдельного проекта Buhariki.');const app=A.getApps().find(a=>a.name==='BUHARIKI_SPARK')||A.initializeApp(cfg,'BUHARIKI_SPARK');const auth=U.getAuth(app);await auth.authStateReady();if(!auth.currentUser){try{await U.signInAnonymously(auth)}catch(e){console.error('Buhariki anonymous sign-in failed',{code:e?.code||'',message:e?.message||String(e),projectId:cfg.projectId,authDomain:cfg.authDomain});throw e}}const db=D.getDatabase(app,cfg.databaseURL);state.fb={A,U,D,app,auth,db};state.uid=auth.currentUser.uid;await new Promise(resolve=>{let off=()=>{};off=D.onValue(D.ref(db,'.info/serverTimeOffset'),snap=>{state.serverOffset=Number(snap.val())||0;off();resolve()})});setConnection('На связи',true);await loadProfileFromCloud();return state.fb}
 function dbRef(path){return state.fb.D.ref(state.fb.db,path)}
 async function uploadFile(file){const blob=await compressImage(file);if(!blob||blob.size>220000)throw new Error('Фото слишком большое. Выбери другое изображение.');return fileAsDataUrl(blob)}
@@ -275,17 +275,17 @@ async function createRoom(){
       try{
         const stamp=Date.now()+state.serverOffset;
         roomExpiresAt=stamp+12*60*60*1000-5000;
-        await D.set(D.ref(db,`buhariki/v1/activeCodes/${code}`),{hostUid:state.uid,createdAt:stamp,expiresAt:stamp+12*60*60*1000});
+        state.firebaseStage='создание кода приглашения';await D.set(D.ref(db,`buhariki/v1/activeCodes/${code}`),{hostUid:state.uid,createdAt:stamp,expiresAt:stamp+12*60*60*1000});
         claimed=true;
       }catch(e){if(!/permission-denied|PERMISSION_DENIED/i.test(String(e?.code||'')+' '+e?.message))throw e}
     }
     if(!claimed)throw new Error('Не удалось подобрать свободный код. Попробуйте ещё раз.');
     try{
-      await D.remove(D.ref(db,roomPath(code))).catch(()=>{});
-      await D.set(D.ref(db,roomPath(code,'meta')),{hostUid:state.uid,hostName:name,status:'active',createdAt:Date.now()+state.serverOffset,expiresAt:roomExpiresAt,maxSeats:6,version:1,music:{playing:false,trackUrl:'',title:'',startedAt:0}});
-      await armPresenceConnection(code);
-      const mySlot=await claimSeatSlot(code,{uid:state.uid,name,avatar:state.profile.avatar,drink:currentDrink(),isAI:false,joinedAt:serverNow()});
-      await saveProfileCloud();state.roomCode=code;state.seatKeys[state.uid]=mySlot;save(STORE.room,code);subscribeRoom(code);showRoomModal('waiting');
+      state.firebaseStage='очистка старой комнаты';await D.remove(D.ref(db,roomPath(code))).catch(()=>{});
+      state.firebaseStage='создание данных стола';await D.set(D.ref(db,roomPath(code,'meta')),{hostUid:state.uid,hostName:name,status:'active',createdAt:Date.now()+state.serverOffset,expiresAt:roomExpiresAt,maxSeats:6,version:1,music:{playing:false,trackUrl:'',title:'',startedAt:0}});
+      state.firebaseStage='регистрация присутствия устройства';await armPresenceConnection(code);
+      state.firebaseStage='занятие места за столом';const mySlot=await claimSeatSlot(code,{uid:state.uid,name,avatar:state.profile.avatar,drink:currentDrink(),isAI:false,joinedAt:serverNow()});
+      state.firebaseStage='сохранение профиля';await saveProfileCloud();state.roomCode=code;state.seatKeys[state.uid]=mySlot;save(STORE.room,code);subscribeRoom(code);showRoomModal('waiting');
     }catch(e){
       await releasePresenceConnection(code).catch(()=>{});state.presenceKey='';
       await D.remove(D.ref(db,`buhariki/v1/activeCodes/${code}`));
@@ -303,29 +303,29 @@ async function joinRoom(){
     if(!/^\d{3}$/.test(code))throw new Error('Введите все три цифры кода.');
     const name=$('#room-name')?.value.trim()||state.profile.name||'Гость';
     state.profile.name=name;persistProfile();await ensureFirebase();
-    const {D,db}=state.fb;await recordJoinAttempt();
-    const meta=(await D.get(D.ref(db,roomPath(code,'meta')))).val();
+    const {D,db}=state.fb;state.firebaseStage='запись попытки подключения';await recordJoinAttempt();
+    state.firebaseStage='чтение данных приглашения';const meta=(await D.get(D.ref(db,roomPath(code,'meta')))).val();
     if(!meta||meta.status!=='active')throw new Error('Такого активного застолья нет. Проверьте код.');
     if(meta.expiresAt&&meta.expiresAt<serverNow())throw new Error('Срок действия этого застолья истёк. Попроси друга создать новое.');
-    let seats=(await D.get(D.ref(db,roomPath(code,'seats')))).val()||{};
-    const presence=(await D.get(D.ref(db,roomPath(code,'presence')))).val()||{};
-    await pruneStaleSeats(code,seats,presence);
+    state.firebaseStage='чтение занятых мест';let seats=(await D.get(D.ref(db,roomPath(code,'seats')))).val()||{};
+    state.firebaseStage='чтение присутствия участников';const presence=(await D.get(D.ref(db,roomPath(code,'presence')))).val()||{};
+    state.firebaseStage='очистка устаревших мест';await pruneStaleSeats(code,seats,presence);
     seats=(await D.get(D.ref(db,roomPath(code,'seats')))).val()||{};
     const now=serverNow();
     const liveHumans=Object.entries(seats).filter(([uid,seat])=>!seat?.isAI&&!seatIsStale(uid,seat,presence,now));
     const emptySession=liveHumans.length===0;
-    await armPresenceConnection(code);
+    state.firebaseStage='регистрация присутствия устройства';await armPresenceConnection(code);
     let mySlot;
     const existingEntry=Object.entries(seats).find(([,seat])=>seat?.uid===state.uid);
     if(existingEntry){
       mySlot=existingEntry[0];claimedSlot=mySlot;
       await D.update(D.ref(db,roomPath(code,'seats/'+mySlot)),{name,avatar:state.profile.avatar,drink:currentDrink(),joinedAt:now,lastActiveAt:now,presenceEnabled:true});
     }else{
-      mySlot=await claimSeatSlot(code,{uid:state.uid,name,avatar:state.profile.avatar,drink:currentDrink(),isAI:false,joinedAt:now});claimedSlot=mySlot;
+      state.firebaseStage='занятие места за столом';mySlot=await claimSeatSlot(code,{uid:state.uid,name,avatar:state.profile.avatar,drink:currentDrink(),isAI:false,joinedAt:now});claimedSlot=mySlot;
     }
     state.roomCode=code;state.seatKeys[state.uid]=mySlot;state.lastActivityAt=now;state.lastActivityWriteAt=now;save(STORE.room,code);
-    if(emptySession)await resetEmptyRoomSession(code);
-    await saveProfileCloud();subscribeRoom(code);closeModal('room-modal');notice('Вы за столом! Добро пожаловать.');
+    if(emptySession){state.firebaseStage='передача ведущего пустого стола';await resetEmptyRoomSession(code);}
+    state.firebaseStage='сохранение профиля';await saveProfileCloud();state.firebaseStage='подключение обновлений стола';subscribeRoom(code);closeModal('room-modal');notice('Вы за столом! Добро пожаловать.');
   }catch(e){
     if(code&&claimedSlot&&state.fb){const {D,db}=state.fb;await D.remove(D.ref(db,roomPath(code,'seats/'+claimedSlot))).catch(()=>{})}
     if(code&&state.presenceKey){await releasePresenceConnection(code).catch(()=>{});state.presenceKey=''}
