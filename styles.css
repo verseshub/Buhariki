@@ -227,3 +227,200 @@
 @media(max-width:390px){.voice-panel{padding:10px}.voice-panel-actions{gap:6px}.voice-panel-actions .btn{font-size:12px;padding:8px 11px}.voice-panel-copy strong{font-size:13px}.voice-panel-copy small{font-size:11px}}
 
 .idle-note{text-align:center;color:rgba(244,224,185,.78);font-size:11px;line-height:1.4;margin:5px auto 0;max-width:520px}
+
+/* Buhariki 0.2.3 — club-table reference layout and local bottle gallery */
+.table-stage{
+  width:min(100%,650px);
+  height:clamp(540px,140vw,740px);
+  min-height:540px;
+  margin:0 auto;
+  position:relative;
+  overflow:hidden;
+  border:5px solid #a66a34;
+  border-radius:26px;
+  background:linear-gradient(180deg,#192e2c 0%,#38251a 48%,#24160f 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,222,160,.28),0 18px 34px rgba(0,0,0,.36);
+}
+.club-wall-art{
+  position:absolute;
+  inset:0 0 auto;
+  height:54%;
+  z-index:0;
+  background-image:linear-gradient(180deg,rgba(13,12,9,.08),rgba(22,12,7,.28)),url('assets/art/club-wall.webp');
+  background-size:100% auto;
+  background-position:center top;
+  background-repeat:no-repeat;
+  background-color:#28180f;
+}
+.club-wall-art:after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,transparent 68%,rgba(28,16,10,.45));
+}
+.tabletop-photo{
+  position:absolute;
+  z-index:2;
+  left:-6%;
+  top:34%;
+  width:112%;
+  height:66%;
+  max-height:none;
+  object-fit:contain;
+  object-position:center center;
+  pointer-events:none;
+  filter:drop-shadow(0 14px 20px rgba(0,0,0,.36));
+}
+.seat-layer{position:absolute;inset:0;z-index:5;pointer-events:none}
+.seat-card{
+  position:absolute;
+  transform:translate(-50%,-50%);
+  width:clamp(92px,24%,132px);
+  min-width:86px;
+  text-align:center;
+  pointer-events:auto;
+  z-index:5;
+  filter:drop-shadow(0 7px 7px rgba(0,0,0,.36));
+}
+.seat-chair-back{
+  position:absolute;
+  z-index:0;
+  left:-5%;right:-5%;top:-7px;height:82px;
+  border-radius:36px 36px 18px 18px;
+  border:2px solid #b17b43;
+  background:
+    radial-gradient(circle at 18% 28%,rgba(238,192,120,.18) 0 2px,transparent 3px),
+    radial-gradient(circle at 50% 28%,rgba(238,192,120,.16) 0 2px,transparent 3px),
+    radial-gradient(circle at 82% 28%,rgba(238,192,120,.18) 0 2px,transparent 3px),
+    linear-gradient(145deg,#603a2e,#2b1b1b 55%,#513023);
+  background-size:28px 25px,28px 25px,28px 25px,auto;
+  box-shadow:inset 0 0 0 2px rgba(255,218,153,.12),inset 0 8px 16px rgba(0,0,0,.38),0 4px 10px rgba(0,0,0,.22);
+}
+.seat-avatar-wrap{
+  position:relative;
+  width:clamp(58px,10vw,76px);
+  height:clamp(58px,10vw,76px);
+  margin:0 auto -2px;
+  border:4px solid #f5d78f;
+  border-radius:50%;
+  background:#f7e4b6;
+  box-shadow:0 0 0 2px #87491e,0 4px 9px rgba(0,0,0,.28);
+  overflow:visible;
+  z-index:1;
+}
+.seat-avatar{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.seat-glass{position:absolute;right:-13px;bottom:-7px;width:28px;height:32px;font-size:0;filter:drop-shadow(0 2px 2px #4b2b14);transform-origin:bottom center}
+.seat-glass svg{width:100%;height:100%;display:block}
+.seat-label{
+  position:relative;z-index:2;
+  display:inline-block;max-width:100%;margin-top:3px;
+  padding:5px 10px 6px;border-radius:7px 7px 12px 12px;
+  background:linear-gradient(#fff1c9,#e9c98a);
+  border:1px solid #c38a3a;color:#173e4b;
+  font-weight:900;font-size:12px;line-height:1.1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.seat-drink-row{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:4px;margin:3px auto 0;max-width:100%;}
+.seat-bottle{display:inline-flex;width:20px;height:34px;flex:0 0 20px;align-items:center;justify-content:center;}
+.seat-bottle-photo{width:100%;height:100%;object-fit:contain;background:transparent;border-radius:0;mix-blend-mode:normal;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));}
+.seat-drink{display:block;max-width:86px;margin:0;padding:4px 7px;border:1px solid #d5a65d;border-radius:7px;background:linear-gradient(#fff1ca,#edcf94);color:#5c321b;font-size:10px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 4px rgba(0,0,0,.16);}
+.seat-card.speaking .seat-avatar-wrap{box-shadow:0 0 0 4px #f7d36d,0 0 0 7px rgba(255,218,107,.35),0 0 22px rgba(255,204,76,.85);animation:voice-speaking 1.1s ease-in-out infinite alternate}
+.seat-card.clinking .seat-glass{animation:cheers .65s ease-in-out 2}
+.table-toast{
+  top:5%;left:50%;transform:translateX(-50%);z-index:8;
+  max-width:min(82%,470px);width:max-content;
+  padding:15px 20px 17px;
+  border:3px solid #c98a39;border-radius:28px;
+  background:linear-gradient(145deg,#fff4d5,#f0d49a);
+  color:#85321f;text-align:center;
+  font-family:Georgia,serif;font-size:clamp(14px,2.1vw,20px);
+  font-weight:700;line-height:1.32;
+  box-shadow:0 10px 24px rgba(0,0,0,.32);
+}
+.table-toast small{display:block;margin-top:7px;font-size:.92em;font-style:italic;color:#8a4c2b}
+.table-toast em{display:block;margin-top:7px;font-family:Arial,sans-serif;font-size:10px;font-style:normal;font-weight:900;letter-spacing:.04em;color:#94602d}
+.table-toast:after{content:"";position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);border-width:15px 12px 0 12px;border-style:solid;border-color:#f0d49a transparent transparent transparent;filter:drop-shadow(0 2px 0 #c98a39)}
+.table-empty{position:absolute;z-index:9;left:50%;top:52%;transform:translate(-50%,-50%);border-radius:20px;background:rgba(31,20,13,.78);border:1px solid rgba(226,181,111,.5);box-shadow:0 8px 24px rgba(0,0,0,.32);}
+/* Bottle gallery follows the two-column reference, with full-height local product packshots. */
+.category-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 13px;scrollbar-width:thin}
+.category-chip{padding:10px 16px;font-size:14px;border:1px solid #d5aa66;background:linear-gradient(#fff3d1,#ead19c);box-shadow:0 3px 7px rgba(0,0,0,.12)}
+.category-chip.active{background:linear-gradient(#ffd46d,#e8a62f);color:#703417;border-color:#ffe1a1}
+.drink-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.drink-card{
+  position:relative;min-width:0;min-height:228px;padding:12px 10px 13px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  border:2px solid #d0a05b;border-radius:20px;
+  background:linear-gradient(145deg,#fff5d9,#ecd29d);
+  box-shadow:0 7px 16px rgba(0,0,0,.18);color:#153f4e;text-align:center;
+}
+.drink-card.selected{outline:3px solid #efb039;border-color:#fff0bb;transform:translateY(-1px)}
+.drink-card .drink-product-photo{display:block;width:100%!important;height:166px!important;max-width:100%;object-fit:contain!important;object-position:center bottom;background:transparent!important;border-radius:0!important;padding:2px 4px 4px!important;mix-blend-mode:normal!important;filter:drop-shadow(0 5px 5px rgba(60,27,7,.22))!important;margin:0 auto 5px}
+.drink-card .drink-name{display:block;font-size:15px;line-height:1.15;font-weight:900;color:#143f4e;margin-top:3px}
+.drink-card .drink-category{display:block;font-size:11px;color:#81613b;margin-top:3px}
+.drink-selected-mark{top:9px;right:9px;width:27px;height:27px;background:#d99325;border:2px solid #fff0c1;font-size:16px;z-index:3}
+.empty-drinks{grid-column:1/-1;color:#f6e4be;text-align:center;padding:18px}
+@media(max-width:760px){
+  .table-stage{height:clamp(540px,140vw,680px);min-height:540px;border-radius:23px;border-width:4px}
+  .club-wall-art{height:58%;background-size:100% auto}
+  .tabletop-photo{left:-6%;top:34%;width:112%;height:66%;max-height:none;object-position:center center}
+  .seat-card{width:clamp(86px,25%,110px);min-width:80px}
+  .seat-chair-back{height:76px}
+  .seat-avatar-wrap{width:58px;height:58px}
+  .seat-label{font-size:10px;padding:4px 7px 5px}
+  .seat-bottle{width:16px;height:29px;flex-basis:16px}
+  .seat-drink{font-size:9px;max-width:70px;padding:3px 5px}
+  .table-toast{top:5%;max-width:84%;padding:10px 13px;font-size:14px}
+  .drink-card{min-height:210px;padding:10px 8px 11px}
+  .drink-card .drink-product-photo{height:148px!important}
+  .drink-card .drink-name{font-size:14px}
+}
+@media(max-width:390px){
+  .table-stage{height:540px;min-height:540px}
+  .seat-card{width:84px;min-width:76px}
+  .seat-avatar-wrap{width:54px;height:54px}
+  .seat-chair-back{height:70px}
+  .seat-label{font-size:9px;padding:4px 6px}
+  .seat-drink{font-size:8px;max-width:65px}
+  .drink-card{min-height:196px}
+  .drink-card .drink-product-photo{height:136px!important}
+}
+
+
+/* Buhariki 0.2.3 — approved illustrated club-table composition */
+.seat-layer{position:absolute;inset:0;z-index:4;pointer-events:none}
+.seat-card{position:absolute;transform:translate(-50%,-50%);width:clamp(90px,26%,138px);min-width:0;text-align:center;pointer-events:auto;z-index:4;filter:drop-shadow(0 5px 7px rgba(0,0,0,.38))}
+.seat-panel{display:grid;grid-template-columns:54px minmax(0,1fr);grid-template-rows:58px auto;align-items:center;gap:3px 5px;padding:6px 7px 5px;border:2px solid #d9ad62;border-radius:19px;background:linear-gradient(145deg,rgba(18,66,61,.97),rgba(5,39,42,.98));box-shadow:inset 0 0 0 1px rgba(255,230,173,.17),0 5px 12px rgba(0,0,0,.28)}
+.seat-avatar-wrap{position:relative;grid-column:1;grid-row:1;width:54px;height:54px;margin:0;border:3px solid #f0cd82;border-radius:50%;background:#f7e5bd;overflow:visible;box-shadow:0 0 0 2px #704323,0 3px 8px rgba(0,0,0,.3)}
+.seat-avatar{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.seat-glass{position:absolute;right:-11px;bottom:-5px;width:25px;height:30px;filter:drop-shadow(0 2px 3px #1c1009);transform-origin:bottom center}
+.seat-glass svg{width:100%;height:100%;overflow:visible}
+.seat-card.clinking .seat-glass{animation:cheers .65s ease-in-out 2}
+.seat-info{grid-column:2;grid-row:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.seat-product-bottle{width:100%;height:37px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.seat-product-bottle .seat-bottle{display:block;width:23px;height:36px;flex:0 0 23px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.seat-product-bottle .seat-bottle-photo{width:100%;height:100%;object-fit:contain;background:#fff2d6;border-radius:3px;mix-blend-mode:screen}
+.seat-drink{display:block;max-width:100%;margin:0;padding:2px 3px;background:transparent;color:#ffe6b0;font-size:clamp(8px,1.6vw,10px);font-weight:900;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat-label{grid-column:1/-1;grid-row:2;display:block;max-width:100%;margin:0 auto;padding:4px 9px 5px;border:1px solid #d7ad69;border-radius:8px 8px 11px 11px;background:linear-gradient(#fff1cf,#e7c98e);color:#174353;font-weight:900;font-size:11px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat-card.speaking .seat-avatar-wrap{box-shadow:0 0 0 4px #f7d36d,0 0 0 7px rgba(255,218,107,.35),0 0 22px rgba(255,204,76,.85);animation:voice-speaking 1.1s ease-in-out infinite alternate}
+.seat-card.speaking .seat-label{border-color:#e2ae43;box-shadow:0 0 10px rgba(255,211,102,.55)}
+.table-toast{z-index:8;top:2.5%;left:50%;width:max-content;max-width:min(76%,470px);padding:10px 16px;border:3px solid #c58a3d;border-radius:28px;background:linear-gradient(145deg,#fff5d8,#efd49b);color:#8e2e1e;font-size:clamp(13px,2.2vw,18px);line-height:1.22;box-shadow:0 8px 18px rgba(0,0,0,.28)}
+.table-toast:after{bottom:-13px;left:50%;border-width:13px 12px 0 0;border-color:#efd49b transparent transparent transparent}
+.table-empty{z-index:9;top:50%;background:rgba(17,47,45,.84);border:2px solid rgba(225,184,111,.85);backdrop-filter:blur(3px)}
+.drink-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.drink-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-width:0;min-height:0;height:245px;padding:10px;border:2px solid #c9954e;border-radius:19px;background:linear-gradient(145deg,#fff1ce,#e8c98f);box-shadow:0 7px 15px rgba(0,0,0,.17);color:#143f4e}
+.drink-card.selected{outline:3px solid #efad31;border:2px solid #fff0bb;transform:translateY(-1px)}
+.drink-bottle-frame{display:grid;place-items:center;width:100%;height:176px;flex:0 0 176px;margin:0 0 8px;border-radius:13px;background:linear-gradient(145deg,rgba(255,249,232,.94),rgba(241,222,181,.88));box-shadow:inset 0 0 0 1px rgba(187,143,77,.16),0 4px 9px rgba(83,48,16,.12);overflow:hidden}
+.drink-bottle-frame .drink-product-photo{display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain!important;padding:8px 13px;background:transparent!important;border-radius:0;mix-blend-mode:multiply;filter:drop-shadow(0 5px 4px rgba(60,27,7,.18))!important}
+.drink-name{display:block;font-size:clamp(13px,2.4vw,17px);font-weight:900;line-height:1.12;color:#143f4e;text-align:center}
+.drink-category{display:block;margin-top:3px;font-size:10px;color:#806646;text-align:center}
+.drink-selected-mark{z-index:2;top:8px;right:8px;width:27px;height:27px;font-size:16px}
+.seat-extra-setting{position:absolute;left:50%;top:76%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.seat-extra-setting .place-setting-art{width:clamp(80px,17%,112px);height:auto}
+@media(min-width:761px){.drink-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.drink-card{height:270px}.drink-bottle-frame{height:198px;flex-basis:198px}}
+@media(max-width:390px){.table-stage{width:100%;aspect-ratio:3/4;min-height:0;border-width:2px;border-radius:15px}.seat-card{width:clamp(90px,26%,116px)}.seat-panel{grid-template-columns:47px minmax(0,1fr);grid-template-rows:51px auto;padding:5px;gap:2px 4px;border-radius:15px}.seat-avatar-wrap{width:47px;height:47px;border-width:2.5px}.seat-glass{width:22px;height:27px;right:-9px;bottom:-4px}.seat-product-bottle{height:32px}.seat-product-bottle .seat-bottle{width:20px;height:31px;flex-basis:20px}.seat-label{font-size:10px;padding:3px 6px 4px}.seat-drink{font-size:8px}.table-toast{max-width:78%;padding:8px 11px;font-size:12px}.drink-card{height:225px;padding:8px}.drink-bottle-frame{height:158px;flex-basis:158px}}
+
+
+/* 0.2.3 final stage: one complete, uncropped club-room/table illustration */
+.table-stage{position:relative;width:min(100%,650px);height:auto;aspect-ratio:3/4;min-height:0;margin:0 auto;overflow:hidden;border:3px solid #a66a34;border-radius:20px;background:#24140c;box-shadow:inset 0 0 0 2px rgba(255,222,160,.35),0 18px 34px rgba(0,0,0,.36)}
+.table-scene-image{position:absolute;inset:0;z-index:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center}
+@media(max-width:390px){.table-stage{width:100%;height:auto;aspect-ratio:3/4;min-height:0;border-width:2px;border-radius:15px}}

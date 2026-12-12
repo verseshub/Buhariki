@@ -1,4 +1,9 @@
 const DEFAULT_SDK_URL = 'https://download.agora.io/sdk/release/AgoraRTC_N-4.24.10.js';
+const FALLBACK_SDK_URLS = [
+  'https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.24.10/AgoraRTC_N-production.js',
+  'https://unpkg.com/agora-rtc-sdk-ng@4.24.10/AgoraRTC_N-production.js',
+];
+const SDK_LOAD_TIMEOUT_MS = 15000;
 const DEFAULT_TOKEN_ENDPOINT = 'https://buhariki-token.yurmail.workers.dev/rtc/token';
 
 export function createAgoraVoiceController({
@@ -6,6 +11,7 @@ export function createAgoraVoiceController({
   onState = () => {},
   onSpeakers = () => {},
   sdkUrl = DEFAULT_SDK_URL,
+  fallbackSdkUrls = FALLBACK_SDK_URLS,
   tokenEndpoint = DEFAULT_TOKEN_ENDPOINT,
 } = {}) {
   let sdkPromise = null;
@@ -35,30 +41,66 @@ export function createAgoraVoiceController({
     try { onState(snapshot(status, message)); } catch (error) { console.warn('Agora UI callback', error); }
   }
 
+  function loadSdkFrom(url) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      let settled = false;
+      const cleanup = () => {
+        if (timer) clearTimeout(timer);
+        script.removeEventListener('load', onLoad);
+        script.removeEventListener('error', onError);
+      };
+      const fail = error => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        script.remove();
+        reject(error);
+      };
+      const onLoad = () => {
+        if (globalThis.AgoraRTC) {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(globalThis.AgoraRTC);
+        } else {
+          fail(new Error('Файл загрузился, но объект AgoraRTC не появился.'));
+        }
+      };
+      const onError = () => fail(new Error(`Браузер не смог загрузить ${new URL(url).hostname}.`));
+      const timer = setTimeout(() => fail(new Error(`Истекло время загрузки ${new URL(url).hostname}.`)), SDK_LOAD_TIMEOUT_MS);
+
+      script.async = true;
+      script.src = url;
+      script.dataset.buharikiAgoraSdk = 'true';
+      script.dataset.buharikiAgoraSdkUrl = url;
+      // Deliberately do not set script.crossOrigin. Agora's official Web quickstart
+      // uses a plain script tag; forcing CORS can make the browser reject a valid CDN
+      // response when the CDN does not return Access-Control-Allow-Origin.
+      script.addEventListener('load', onLoad, { once: true });
+      script.addEventListener('error', onError, { once: true });
+      document.head.append(script);
+    });
+  }
+
   async function loadSdk() {
     if (globalThis.AgoraRTC) return globalThis.AgoraRTC;
     if (sdkPromise) return sdkPromise;
-    sdkPromise = new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[data-buhariki-agora-sdk]');
-      const script = existing || document.createElement('script');
-      const finish = () => {
-        if (globalThis.AgoraRTC) resolve(globalThis.AgoraRTC);
-        else reject(new Error('Agora SDK загрузился, но объект AgoraRTC не найден.'));
-      };
-      script.addEventListener('load', finish, { once: true });
-      script.addEventListener('error', () => reject(new Error('Не удалось загрузить Agora SDK. Проверьте интернет.')), { once: true });
-      if (!existing) {
-        script.src = sdkUrl;
-        script.async = true;
-        script.crossOrigin = 'anonymous';
-        script.dataset.buharikiAgoraSdk = 'true';
-        document.head.append(script);
-      } else if (globalThis.AgoraRTC) {
-        finish();
+    sdkPromise = (async () => {
+      const urls = [...new Set([sdkUrl, ...fallbackSdkUrls].filter(Boolean))];
+      const failures = [];
+      for (const url of urls) {
+        try {
+          const sdk = await loadSdkFrom(url);
+          console.info('Buhariki Agora SDK loaded:', new URL(url).hostname);
+          return sdk;
+        } catch (error) {
+          failures.push(error?.message || String(error));
+          console.warn('Agora SDK source failed; trying next source:', url, error);
+        }
       }
-    }).catch(error => {
-      const failedScript = document.querySelector('script[data-buhariki-agora-sdk]');
-      if (failedScript && !globalThis.AgoraRTC) failedScript.remove();
+      throw new Error(`Не удалось загрузить Agora SDK. Проверены официальный CDN и резервные источники. ${failures.join(' ')}`);
+    })().catch(error => {
       sdkPromise = null;
       throw error;
     });
