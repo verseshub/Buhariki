@@ -646,11 +646,11 @@ function renderVoiceControls(){
  const [title,description]=labels[voice.status]||labels.idle;
  status.textContent=title;detail.textContent=voice.message&&['warning','autoplay','unavailable','error'].includes(voice.status)?voice.message:description;
  dot.classList.toggle('connected',!!voice.connected);dot.classList.toggle('busy',!!voice.joining||voice.status==='reconnecting');
- join.disabled=!!voice.joining||!!voice.connected;join.textContent=voice.joining?'Подключаемся…':voice.status==='ready-retry'?'Подключить голос':'Подключить голос';
- mute.disabled=!voice.connected;mute.textContent=voice.muted?'Включить микрофон':'Выключить микрофон';
+ join.disabled=!!voice.joining||!!voice.connected;join.textContent=voice.joining?'Подключаемся…':'Подключить голос';join.dataset.short=voice.joining?'Ждём…':'Голос +';join.setAttribute('aria-label',join.textContent);
+ mute.disabled=!voice.connected;mute.textContent=voice.muted?'Включить микрофон':'Выключить микрофон';mute.dataset.short=voice.muted?'Звук +':'Микрофон';mute.setAttribute('aria-label',mute.textContent);
  leave.disabled=!voice.connected&&!voice.joining;
- video.disabled=!!voice.joining;video.textContent=voice.cameraEnabled?'Выключить камеру':'Включить камеру';video.title=voice.cameraEnabled?'Выключить видеопоток':'Включить видеосвязь';
- cameraSwitch.disabled=!voice.connected||!voice.cameraEnabled;
+ video.disabled=!!voice.joining;video.textContent=voice.cameraEnabled?'Выключить камеру':'Включить камеру';video.dataset.short=voice.cameraEnabled?'Стоп':'Камера';video.setAttribute('aria-label',video.textContent);video.title=voice.cameraEnabled?'Выключить видеопоток':'Включить видеосвязь';
+ cameraSwitch.disabled=!voice.connected||!voice.cameraEnabled;cameraSwitch.dataset.short='↻';cameraSwitch.setAttribute('aria-label','Переключить камеру');leave.dataset.short='Выйти';leave.setAttribute('aria-label','Отключиться');
 }
 function voiceErrorText(error){
  const name=error?.name||'',code=error?.code||'',message=error?.message||'';
