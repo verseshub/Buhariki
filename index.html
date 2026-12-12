@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#073e52">
-  <meta name="yuch-version" content="0.3.4">
+  
+  
   <meta name="description" content="Бухарики — виртуальное застолье для друзей на любом расстоянии.">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/icon-192.png">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  
+  
+  
   <link rel="stylesheet" href="styles.css">
   <style id="voice-panel-contrast">
     #voice-panel .voice-panel-actions button.btn {
@@ -33,8 +33,15 @@
       #voice-panel .voice-panel-actions button.btn {min-height:34px;padding:6px;}
       #voice-panel .voice-panel-actions button.btn::after {font-size:12px;}
     }
+      #profile-save {color:#173f4d;background:#f6c960;border:1px solid #91642f;opacity:1;min-height:40px;font-weight:800;}
+    #room-modal .room-profile-preview #room-name {min-width:0;width:100%;font-size:16px;font-weight:700;color:#173f4d;margin:0;padding:7px 8px;}
+    .local-camera-preview {display:block;object-fit:cover;}
   </style>
   <title>Бухарики — общий стол</title>
+<meta name="yuch-version" content="0.3.5">
+<meta name="theme-color" content="#073e52"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Бухарики">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 </head>
 <body>
   <div class="app-shell">
@@ -147,30 +154,10 @@
           </div>
         </section>
 
-        <section class="tab-panel hidden" id="panel-music">
-          <div class="music-room-card">
-            <div class="vinyl-wrap"><div class="vinyl"><div class="vinyl-label">Б</div></div></div>
-            <div class="music-copy"><div class="eyebrow">МУЗЫКАЛЬНАЯ ПАУЗА</div><h2 id="music-track-title">Пока пластинка ждёт</h2><p id="music-track-subtitle">Позже добавим сюда ваши любимые композиции.</p></div>
-          </div>
-          <div class="music-player">
-            <div class="music-progress"><span id="music-progress-fill"></span></div>
-            <div class="music-player-controls">
-              <button class="icon-button" id="music-prev" type="button" aria-label="Предыдущий трек">|◀</button>
-              <button class="music-play" id="music-play" type="button" aria-label="Воспроизвести">▶</button>
-              <button class="icon-button" id="music-next" type="button" aria-label="Следующий трек">▶|</button>
-            </div>
-            <label class="volume-control">Громкость <input id="music-volume" type="range" min="0" max="1" step="0.05" value="0.65"></label>
-          </div>
-          <div class="music-library-head"><div><h3>Музыкальная полка</h3><p>Композиции появятся здесь после добавления в приложение. В застолье ведущий сможет включать общую музыку.</p></div></div>
-          <div class="music-empty" id="music-empty"><span>🎵</span><p>Пока здесь тихо.<br>Скоро появятся ваши композиции.</p></div>
-          <div class="music-track-list" id="music-track-list"></div>
-          <audio id="shared-audio" preload="none"></audio>
-        </section>
-
         <section class="tab-panel hidden" id="panel-profile">
           <div class="profile-card">
             <div class="profile-avatar-wrap"><img id="profile-avatar" src="assets/avatars/male-01.webp" alt="Ваша аватарка"><button class="avatar-camera" id="profile-photo-button" type="button" aria-label="Загрузить фото">📷</button></div>
-            <div class="profile-main"><div class="eyebrow">ВАШ ПРОФИЛЬ</div><input id="profile-name" class="profile-name-input" maxlength="28" value="Гость" aria-label="Ваше имя"><button class="btn btn-small btn-outline" id="profile-save" type="button">Сохранить</button></div>
+            <div class="profile-main"><div class="eyebrow">ВАШ ПРОФИЛЬ</div><input id="profile-name" class="profile-name-input" maxlength="28" placeholder="Ваше имя" autocomplete="nickname" aria-label="Ваше имя"><button class="btn btn-small btn-primary" id="profile-save" type="button">Сохранить</button></div>
           </div>
           <div class="avatar-picker-card"><div class="card-heading"><div><h3>Выбрать аватарку</h3><p>20 портретов в стиле Бухариков или собственное фото.</p></div></div><div class="avatar-groups"><div><div class="avatar-group-title">Мужские</div><div class="avatar-grid" id="male-avatars"></div></div><div><div class="avatar-group-title">Женские</div><div class="avatar-grid" id="female-avatars"></div></div></div></div>
           <div class="profile-drink-summary" id="profile-drink-summary">
@@ -188,7 +175,7 @@
       <button class="nav-item active" data-section="table" type="button"><span>♧</span><small>Стол</small></button>
       <button class="nav-item" data-section="drinks" type="button"><span>♜</span><small>Напиток</small></button>
       <button class="nav-item" data-section="toast" type="button"><span>🥂</span><small>Тост</small></button>
-      <button class="nav-item" data-section="music" type="button"><span>♫</span><small>Музыка</small></button>
+      <button class="nav-item" id="app-exit" type="button" aria-label="Выйти из Бухариков"><span aria-hidden="true">↪</span><small>Выход</small></button>
       <button class="nav-item" data-section="profile" type="button"><span>♙</span><small>Профиль</small></button>
     </nav>
   </div>
@@ -207,5 +194,57 @@
   <div class="toast-notice" id="toast-notice" role="status"></div>
   <script src="firebase-config.js"></script>
   <script src="app.js" type="module"></script>
+<script id="yuch-pwa-loader">
+(()=>{
+ const VERSION="0.3.5", REQUIRED=["./index.html","./agora-voice.js","./app.js","./assets/ai-avatar.svg","./assets/apple-touch-icon.png","./assets/art/club-food.webp","./assets/art/club-table-scene.webp","./assets/art/club-wall.webp","./assets/art/paper.webp","./assets/art/table-scene.webp","./assets/avatars/female-01.webp","./assets/avatars/female-02.webp","./assets/avatars/female-03.webp","./assets/avatars/female-04.webp","./assets/avatars/female-05.webp","./assets/avatars/female-06.webp","./assets/avatars/female-07.webp","./assets/avatars/female-08.webp","./assets/avatars/female-09.webp","./assets/avatars/female-10.webp","./assets/avatars/male-01.webp","./assets/avatars/male-02.webp","./assets/avatars/male-03.webp","./assets/avatars/male-04.webp","./assets/avatars/male-05.webp","./assets/avatars/male-06.webp","./assets/avatars/male-07.webp","./assets/avatars/male-08.webp","./assets/avatars/male-09.webp","./assets/avatars/male-10.webp","./assets/beer-mug-logo.svg","./assets/drinks/absolut.webp","./assets/drinks/bacardi.webp","./assets/drinks/ballantines.webp","./assets/drinks/chivas-regal.webp","./assets/drinks/heineken.webp","./assets/drinks/hennessy.webp","./assets/drinks/jack-daniels.webp","./assets/drinks/jagermeister.webp","./assets/drinks/jameson.webp","./assets/drinks/martini.webp","./assets/food/canapes.svg","./assets/food/cheese.svg","./assets/food/fruit.svg","./assets/food/salad.svg","./assets/food/sandwiches.svg","./assets/icon-192.png","./assets/icon-512.png","./firebase-config.js","./styles.css"];
+ const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
+ const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
+ async function verify(reg){
+  try{
+   const expected='yuch:'+reg.scope+':'+VERSION;
+   const actual=await workerVersion(navigator.serviceWorker.controller);
+   if(!actual||actual.version!==VERSION||actual.cache!==expected||actual.protocol!==4)return false;
+   const keys=await caches.keys();if(!keys.includes(expected))return false;
+   const cache=await caches.open(expected);const doc=await cache.match(new URL('index.html',reg.scope).href);
+   if(!doc||!doc.ok||!(await doc.text()).includes('name="yuch-version" content="'+VERSION+'"'))return false;
+   const root=await cache.match(new URL('./',reg.scope).href);if(!root||!root.ok)return false;
+   for(const resource of REQUIRED){const entry=await cache.match(new URL(resource,reg.scope).href);if(!entry||!entry.ok)return false;}
+   set('ready','✓ Офлайн готово');return true;
+  }catch(error){console.warn('Offline verification:',error);return false;}
+ }
+ async function init(){
+  if(!('serviceWorker' in navigator)||!('caches' in window)){set('unsupported','Офлайн: откройте HTTPS в Safari');return;}
+  set('pending','Подготовка офлайн…');
+  try{
+   const register=()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'});
+   const existing=await navigator.serviceWorker.getRegistration('./');
+   const reg=existing||await register();
+   const check=async()=>{if(!await verify(reg))set('pending','Подготовка офлайн…');};
+   navigator.serviceWorker.addEventListener('controllerchange',async()=>{const actual=await workerVersion(navigator.serviceWorker.controller);if(actual&&actual.version!==VERSION){location.reload();return;}await check();});
+   reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',check);});
+   // Explicitly re-register with cache bypass even for legacy registrations.
+   // Do not await network operations on the game startup path.
+   let updating=false;
+   async function refresh(){
+    if(updating||navigator.onLine===false)return;
+    updating=true;
+    try{
+     const fresh=await register();
+     await fresh.update();
+    }catch(error){console.warn('PWA update:',error);}
+    finally{updating=false;}
+   }
+   window.addEventListener('pageshow',refresh);
+   window.addEventListener('online',refresh);
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
+   refresh();
+   // Check actual build/controller/cache, not merely serviceWorker.ready.
+   for(let i=0;i<20;i++){if(await verify(reg))return;await new Promise(r=>setTimeout(r,400));}
+   set('unverified','Офлайн не готов: откройте игру онлайн');
+  }catch(error){set('unverified','Офлайн: '+(error.name||'registration error'));console.warn('PWA registration:',error);}
+ }
+ init();
+})();
+</script>
 </body>
 </html>

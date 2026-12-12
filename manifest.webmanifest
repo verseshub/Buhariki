@@ -1,7 +1,8 @@
 {
+  "id": "./",
   "name": "Бухарики — общий стол",
   "short_name": "Бухарики",
-  "description": "Виртуальное застолье для друзей на любом расстоянии",
+  "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +10,24 @@
   "background_color": "#073e52",
   "theme_color": "#073e52",
   "icons": [
-    {"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},
-    {"src":"assets/icon-512.png","sizes":"512x512","type":"image/png"}
-  ]
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "description": "Виртуальное застолье для друзей на любом расстоянии"
 }

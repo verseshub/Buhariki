@@ -1,6 +1,6 @@
 import { createAgoraVoiceController } from './agora-voice.js';
 const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
-const APP_VERSION='0.2.6';
+const APP_VERSION='0.3.5';
 const IDLE_TIMEOUT_MS=15*60*1000;
 const STALE_GRACE_MS=30000;
 const ACTIVITY_WRITE_THROTTLE_MS=5000;
@@ -12,7 +12,7 @@ const safeImage=v=>/^(https:\/\/|data:image\/|blob:|assets\/)/i.test(v||'')?v:'a
 const STORE={profile:'buhariki-profile-v1',customDrinks:'buhariki-custom-drinks-v1',tracks:'buhariki-tracks-v2',room:'buhariki-room-v1',aiChat:'buhariki-ai-chat-v1'};
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const DEFAULT_PROFILE={name:'Гость',avatar:'assets/avatars/male-01.webp',avatarId:'male-01',drinkId:'jack',friends:{}};
+const DEFAULT_PROFILE={name:'',avatar:'assets/avatars/male-01.webp',avatarId:'male-01',drinkId:'jack',friends:{}};
 const DRINKS=[
  {id:'jack',name:'Jack Daniel’s',brand:'',cat:'Виски',glass:'tumbler',color:'#a85a19',emoji:'🥃',photo:'assets/drinks/jack-daniels.webp'},
  {id:'jameson',name:'Jameson',brand:'',cat:'Виски',glass:'tumbler',color:'#b97828',emoji:'🥃',photo:'assets/drinks/jameson.webp'},
@@ -103,6 +103,12 @@ function bottleImageMarkup(drink,mode='grid'){
 const BUILTIN_TRACKS=[]; // Add licensed MP3 files under assets/music and register them here in a later update.
 const state={localMusicMuted:false,profile:load(STORE.profile,DEFAULT_PROFILE),customDrinks:load(STORE.customDrinks,[]),tracks:load(STORE.tracks,BUILTIN_TRACKS),section:'table',category:'Все',roomCode:'',roomMeta:null,seats:{},seatKeys:{},seatsReady:false,presence:{},presenceReady:false,presenceKey:'',lastActivityAt:0,lastActivityWriteAt:0,lastPruneAt:0,idleTimer:null,stalePruneTimer:null,voiceHeartbeat:null,activityWriteInFlight:false,leavingRoom:false,hostRecoveryInFlight:false,migratingToastAudience:false,toast:null,toastAcks:{},clink:null,music:null,fb:null,uid:null,serverOffset:0,unsubs:[],chatUnsub:null,chatMode:'public',chatPeer:null,chatMessages:[],sound:true,localPlaying:false,selectedTrack:0,aiTyping:false,voice:{status:'idle',message:'',joining:false,connected:false,muted:false,cameraEnabled:false,participantCount:0,sdkReady:false},voiceSpeakers:new Set(),videoTracks:new Map(),unavailableDrinks:new Set()};
 state.profile={...DEFAULT_PROFILE,...state.profile,friends:state.profile?.friends||{}};
+function cleanName(value){const name=String(value??'').trim().slice(0,28);return name.toLocaleLowerCase('ru')==='гость'?'':name}
+state.profile.name=cleanName(state.profile.name);
+let profileNameDirty=false;
+let cameraActionBusy=false;
+function requireRoomName(){const input=$('#room-name');const name=cleanName(input?input.value:state.profile.name);if(!name){input?.focus();throw new Error('Введите своё имя перед входом за стол.')}return name}
+
 const voiceController=createAgoraVoiceController({
  getContext:()=>({roomCode:state.roomCode,uid:state.uid,auth:state.fb?.auth}),
  onState:voiceState=>{state.voice=voiceState;renderVoiceControls();if(voiceState.connected)startVoiceHeartbeat();else stopVoiceHeartbeat()},
@@ -126,7 +132,7 @@ function scheduleIdleMonitor(){
  state.idleTimer=setTimeout(()=>checkIdleTimeout(),Math.max(500,remaining+250));
 }
 async function markRoomActivity(force=false){
- if(!inRoom()||!state.fb)return;
+ if(!inRoom()||!state.fb||state.leavingRoom)return;
  const now=serverNow();state.lastActivityAt=Math.max(state.lastActivityAt||0,now);scheduleIdleMonitor();
  if(!force&&now-(state.lastActivityWriteAt||0)<ACTIVITY_WRITE_THROTTLE_MS)return;
  if(state.activityWriteInFlight)return;
@@ -197,9 +203,9 @@ async function claimOrphanedHost(){
   await D.update(rootRef,{
    [`buhariki/v1/activeCodes/${state.roomCode}/hostUid`]:state.uid,
    [roomPath(state.roomCode,'meta/hostUid')]:state.uid,
-   [roomPath(state.roomCode,'meta/hostName')]:state.profile.name||'Гость'
+   [roomPath(state.roomCode,'meta/hostName')]:state.profile.name||'Участник'
   });
-  state.roomMeta={...state.roomMeta,hostUid:state.uid,hostName:state.profile.name||'Гость'};renderRoomState();notice('Вы стали ведущим застолья.');return true;
+  state.roomMeta={...state.roomMeta,hostUid:state.uid,hostName:state.profile.name||'Участник'};renderRoomState();notice('Вы стали ведущим застолья.');return true;
  }catch(e){console.warn('Orphaned host recovery',e);return false}finally{state.hostRecoveryInFlight=false}
 }
 async function resetEmptyRoomSession(code){
@@ -211,7 +217,7 @@ async function resetEmptyRoomSession(code){
  await D.update(D.ref(db),{
   [`buhariki/v1/activeCodes/${code}/hostUid`]:state.uid,
   [roomPath(code,'meta/hostUid')]:state.uid,
-  [roomPath(code,'meta/hostName')]:state.profile.name||'Гость'
+  [roomPath(code,'meta/hostName')]:state.profile.name||'Участник'
  });
  state.firebaseStage='сброс музыки пустого стола';
  await D.update(D.ref(db,roomPath(code,'meta')),{music:{playing:false,trackUrl:'',title:'',startedAt:0}});
@@ -230,8 +236,8 @@ async function resetEmptyRoomSession(code){
 function notice(message){const el=$('#toast-notice');el.textContent=message;el.classList.add('show');clearTimeout(notice.timer);notice.timer=setTimeout(()=>el.classList.remove('show'),2800)}
 function setConnection(text,online=false){const el=$('#connection-status');el.innerHTML=`<i></i>${esc(text)}`;el.classList.toggle('online',online);el.classList.toggle('offline',!online)}
 function persistProfile(){save(STORE.profile,state.profile)}
-function setSection(name){state.section=name;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.section===name));$$('.tab-panel').forEach(p=>p.classList.add('hidden'));$('#panel-'+name)?.classList.remove('hidden');$('#section-title').textContent=({table:'Наш стол',drinks:'Мой напиток',toast:'Предложить тост',music:'Музыка',profile:'Мой профиль'})[name]||'Бухарики';$('#section-eyebrow').textContent=({table:'СОБИРАЕМСЯ ВМЕСТЕ',drinks:'МОЯ БАРНАЯ КАРТА',toast:'СЛОВО ЗА ВАМИ',music:'МУЗЫКАЛЬНАЯ ПАУЗА',profile:'ЛЮДИ И ВСТРЕЧИ'})[name]||'БУХАРИКИ';renderSection(name)}
-function renderSection(name){if(name==='table')renderTable();if(name==='drinks')renderDrinks();if(name==='profile')renderProfile();if(name==='music')renderMusic();if(name==='toast')renderLatestToast()}
+function setSection(name){state.section=name;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.section===name));$$('.tab-panel').forEach(p=>p.classList.add('hidden'));$('#panel-'+name)?.classList.remove('hidden');$('#section-title').textContent=({table:'Наш стол',drinks:'Мой напиток',toast:'Предложить тост',profile:'Мой профиль'})[name]||'Бухарики';$('#section-eyebrow').textContent=({table:'СОБИРАЕМСЯ ВМЕСТЕ',drinks:'МОЯ БАРНАЯ КАРТА',toast:'СЛОВО ЗА ВАМИ',profile:'ЛЮДИ И ВСТРЕЧИ'})[name]||'БУХАРИКИ';renderSection(name)}
+function renderSection(name){if(name==='table')renderTable();if(name==='drinks')renderDrinks();if(name==='profile')renderProfile();if(name==='toast')renderLatestToast()}
 function showApp(){ document.querySelector('.app-shell')?.classList.remove('welcome-mode');$('#welcome-screen').classList.add('hidden');$('#app-view').classList.remove('hidden');$('#bottom-nav').classList.remove('hidden');setSection(state.section); }
 function showWelcome(){ document.querySelector('.app-shell')?.classList.add('welcome-mode');$('#welcome-screen').classList.remove('hidden');$('#app-view').classList.add('hidden');$('#bottom-nav').classList.add('hidden'); }
 function openModal(id){$('#'+id).classList.remove('hidden')}
@@ -240,7 +246,7 @@ function showRoomModal(mode){
  const body=$('#room-modal-body'),title=$('#room-modal-title'),err=$('#room-modal-error');
  err.textContent='';
  const drink=currentDrink();
- const profileCard=`<div class="room-profile-preview"><img src="${esc(safeImage(state.profile.avatar))}" alt=""><div><strong>${esc(state.profile.name||'Гость')}</strong><small>${esc(drink.name)}</small></div><button class="mini-action" id="room-edit-profile" type="button">Изменить</button></div>`;
+ const profileCard=`<div class="room-profile-preview"><img src="${esc(safeImage(state.profile.avatar))}" alt=""><div><input id="room-name" maxlength="28" autocomplete="nickname" placeholder="Ваше имя" aria-label="Ваше имя" required value="${esc(cleanName(state.profile.name))}"><small>${esc(drink.name)}</small></div><button class="mini-action" id="room-edit-profile" type="button">Изменить</button></div>`;
  if(mode==='create'){
   title.textContent='Накрываем стол';
   body.innerHTML=`<p>Создадим общий стол. Друзья смогут присоединиться по трёхзначному коду или ссылке.</p>${profileCard}<button class="btn btn-primary" id="room-create-confirm" type="button">Создать застолье</button>`;
@@ -259,7 +265,7 @@ async function ensureFirebase(){if(state.fb)return state.fb;if(!navigator.onLine
 function dbRef(path){return state.fb.D.ref(state.fb.db,path)}
 async function uploadFile(file){const blob=await compressImage(file);if(!blob||blob.size>220000)throw new Error('Фото слишком большое. Выбери другое изображение.');return fileAsDataUrl(blob)}
 async function compressImage(file){if(!file?.type?.startsWith('image/'))throw new Error('Нужен файл изображения.');try{const bitmap=await createImageBitmap(file);let scale=Math.min(1,680/Math.max(bitmap.width,bitmap.height));let blob=null;for(let attempt=0;attempt<5;attempt++){const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);const quality=[.78,.72,.66,.60,.54][attempt];blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=200000)break;scale*=.84}bitmap.close?.();if(!blob||blob.size>220000)throw new Error('Фото не удалось сжать до нужного размера.');return blob}catch(e){if(e?.message?.includes('Фото'))throw e;throw new Error('Не удалось обработать фотографию. Попробуй другое изображение.')}}
-async function loadProfileFromCloud(){try{const {D,db}=state.fb;const base='buhariki/v1/profiles/'+state.uid;const [publicSnap,friendsSnap,privateSnap]=await Promise.all([D.get(D.ref(db,base+'/public')),D.get(D.ref(db,base+'/friends')),D.get(D.ref(db,base+'/private'))]);if(publicSnap.exists()){const remote=publicSnap.val()||{};state.profile={...state.profile,...remote}}const privateData=privateSnap.val()||{};if(Array.isArray(privateData.customDrinks)){state.customDrinks=privateData.customDrinks;save(STORE.customDrinks,state.customDrinks)}if(friendsSnap.exists())state.profile.friends={...state.profile.friends,...friendsSnap.val()};normalizeDrinkSelection();persistProfile();for(const f of Object.values(state.profile.friends||{}))if(f?.uid)saveFriend(f).catch(()=>{});}catch(e){console.warn('profile read',e)}}
+async function loadProfileFromCloud(){try{const {D,db}=state.fb;const base='buhariki/v1/profiles/'+state.uid;const [publicSnap,friendsSnap,privateSnap]=await Promise.all([D.get(D.ref(db,base+'/public')),D.get(D.ref(db,base+'/friends')),D.get(D.ref(db,base+'/private'))]);if(publicSnap.exists()){const remote=publicSnap.val()||{};state.profile={...state.profile,...remote,name:cleanName(state.profile.name)||cleanName(remote.name)}}const privateData=privateSnap.val()||{};if(Array.isArray(privateData.customDrinks)){state.customDrinks=privateData.customDrinks;save(STORE.customDrinks,state.customDrinks)}if(friendsSnap.exists())state.profile.friends={...state.profile.friends,...friendsSnap.val()};normalizeDrinkSelection();persistProfile();for(const f of Object.values(state.profile.friends||{}))if(f?.uid)saveFriend(f).catch(()=>{});}catch(e){console.warn('profile read',e)}}
 async function saveProfileCloud(){persistProfile();if(!state.fb||!state.uid)return;const {D,db}=state.fb;const base='buhariki/v1/profiles/'+state.uid;const p={name:state.profile.name,avatar:state.profile.avatar,avatarId:state.profile.avatarId||'',drinkId:state.profile.drinkId||'',updatedAt:D.serverTimestamp()};await Promise.all([D.update(D.ref(db,base+'/public'),p),D.set(D.ref(db,base+'/private/customDrinks'),state.customDrinks)])}
 async function saveFriend(friend){state.profile.friends[friend.uid]={...state.profile.friends[friend.uid],...friend};persistProfile();if(state.fb&&state.uid){const {D,db}=state.fb;await D.update(D.ref(db,`buhariki/v1/profiles/${state.uid}/friends/${friend.uid}`),{uid:friend.uid,name:friend.name,avatar:friend.avatar||'',alias:friend.alias||friend.name,isAI:friend.uid==='ai-buharik',lastSeen:D.serverTimestamp()})}}
 function roomPath(code,tail=''){return `buhariki/v1/rooms/${code}${tail?'/'+tail:''}`}
@@ -270,8 +276,8 @@ function listen(path,callback){const {D,db}=state.fb;const unsub=D.onValue(D.ref
 async function createRoom(){
   const err=$('#room-modal-error');
   try{
-    const name=$('#room-name')?.value.trim()||state.profile.name||'Гость';
-    state.profile.name=name;persistProfile();await ensureFirebase();
+    const name=requireRoomName();
+    state.profile.name=name;persistProfile();await ensureFirebase();state.profile.name=name;persistProfile();
     const {D,db}=state.fb;let code='',claimed=false,roomExpiresAt=0;
     for(let i=0;i<20&&!claimed;i++){
       code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000).padStart(3,'0');
@@ -304,8 +310,8 @@ async function joinRoom(){
   try{
     code=($('#room-code-input')?.value||'').replace(/\D/g,'').slice(0,3);
     if(!/^\d{3}$/.test(code))throw new Error('Введите все три цифры кода.');
-    const name=$('#room-name')?.value.trim()||state.profile.name||'Гость';
-    state.profile.name=name;persistProfile();await ensureFirebase();
+    const name=requireRoomName();
+    state.profile.name=name;persistProfile();await ensureFirebase();state.profile.name=name;persistProfile();
     const {D,db}=state.fb;state.firebaseStage='запись попытки подключения';await recordJoinAttempt();
     state.firebaseStage='чтение данных приглашения';const meta=(await D.get(D.ref(db,roomPath(code,'meta')))).val();
     if(!meta||meta.status!=='active')throw new Error('Такого активного застолья нет. Проверьте код.');
@@ -344,7 +350,7 @@ async function joinRoom(){
 function subscribeRoom(code){
  for(const u of state.unsubs.splice(0))try{u()}catch{}
  state.roomMeta=null;state.seats={};state.seatKeys={};state.seatsReady=false;state.lastPruneAt=0;state.presence={};state.presenceReady=false;state.toast=null;state.toastAcks={};state.clink=null;state.music=null;state.localMusicMuted=false;state.roomCode=code;state.leavingRoom=false;save(STORE.room,code);
- listen(roomPath(code,'meta'),meta=>{if(!meta||meta.status!=='active'){if(state.roomCode===code&&!state.leavingRoom){notice('Застолье завершено. До новых встреч!');leaveLocalRoom('Застолье завершено. Чтобы вернуться, подключитесь к новому коду.')}return}state.roomMeta=meta;renderRoomState();scheduleIdleMonitor();syncRoomMusic(meta.music||null);syncFriendsFromRoom();migrateLegacyToastAudience();autoClinkAi();autoAckDeparted();if(state.seatsReady&&state.presenceReady)pruneStaleSeats().then(()=>claimOrphanedHost()).catch(e=>console.warn('Host recovery',e));});
+ listen(roomPath(code,'meta'),meta=>{if(!meta||meta.status!=='active'){if(state.roomCode===code&&!state.leavingRoom){notice('Застолье завершено. До новых встреч!');leaveLocalRoom('Застолье завершено. Чтобы вернуться, подключитесь к новому коду.')}return}state.roomMeta=meta;renderRoomState();scheduleIdleMonitor();syncFriendsFromRoom();migrateLegacyToastAudience();autoClinkAi();autoAckDeparted();if(state.seatsReady&&state.presenceReady)pruneStaleSeats().then(()=>claimOrphanedHost()).catch(e=>console.warn('Host recovery',e));});
  listen(roomPath(code,'seats'),seats=>{
   const hadOwn=!!state.seats?.[state.uid];state.seats=mapSeatSlots(seats||{});state.seatsReady=true;
   if(hadOwn&&!state.seats[state.uid]&&!state.leavingRoom){leaveLocalRoom('Ваше место освободилось из-за отсутствия активности. Чтобы вернуться, подключитесь по коду.');return}
@@ -420,12 +426,20 @@ function renderVideoTiles(){
   existing.delete(uid);
   tile.className='video-tile video-pos-'+index;
   tile.querySelector('.video-placeholder img').src=safeImage(seat.avatar||'assets/avatars/male-01.webp');
-  tile.querySelector('.video-placeholder span').textContent=seat.name||'Гость';
-  tile.querySelector('.video-name').textContent=seat.name||'Гость';
+  tile.querySelector('.video-placeholder span').textContent=seat.name||'Участник';
+  tile.querySelector('.video-name').textContent=seat.name||'Участник';
   const track=state.videoTracks.get(uid),feed=tile.querySelector('.video-feed');
   tile.classList.toggle('has-video',!!track);
-  if(track&&feed.dataset.playing!=='yes'){feed.dataset.playing='yes';try{track.play(feed)}catch(error){console.warn('Agora video render',error)}}
-  if(!track){feed.dataset.playing='';feed.innerHTML=''}
+  if(track){
+   const local=uid===String(state.uid), media=local?track.getMediaStreamTrack?.():null;
+   if(local&&media&&typeof MediaStream!=='undefined'){
+    let video=feed.querySelector('video.local-camera-preview');
+    if(!video||feed._mediaTrack!==media){feed.replaceChildren();video=document.createElement('video');video.className='local-camera-preview';video.muted=true;video.defaultMuted=true;video.autoplay=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.srcObject=new MediaStream([media]);feed.append(video);feed._mediaTrack=media;}
+    feed._rtcTrack=track;
+    if(video.paused&&document.visibilityState!=='hidden'&&state.section==='table')video.play().catch(error=>console.warn('Local preview playback',error));
+   }else if(feed._rtcTrack!==track||!feed.querySelector('video')){try{track.play(feed,{fit:'cover'});feed._rtcTrack=track}catch(error){console.warn('Agora video render',error)}}
+  }else{feed._rtcTrack=null;feed._mediaTrack=null;feed.replaceChildren()}
+
  });
  for(const node of existing.values())node.remove();
 }
@@ -448,12 +462,12 @@ function renderTable(){
   card.className='seat-card'+((acked||recentClink)?' clinking':'');
   if(state.voiceSpeakers?.has(String(seat.uid)))card.classList.add('speaking');
   card.style.left=pos[0]+'%';card.style.top=pos[1]+'%';card.dataset.uid=seat.uid;
-  card.innerHTML=`<div class="seat-panel"><div class="seat-avatar-wrap"><img class="seat-avatar" src="${esc(avatar)}" alt=""><span class="seat-glass">${glassSvg(drink)}</span></div><div class="seat-info"><div class="seat-product-bottle">${bottleMarkup?`<span class="seat-bottle">${bottleMarkup}</span>`:''}</div><div class="seat-drink">${esc(drink.name||'Напиток')}</div></div><div class="seat-label">${esc(seat.name||'Гость')}${seat.isAI?' ✦':''}</div></div>`;
+  card.innerHTML=`<div class="seat-panel"><div class="seat-avatar-wrap"><img class="seat-avatar" src="${esc(avatar)}" alt=""><span class="seat-glass">${glassSvg(drink)}</span></div><div class="seat-info"><div class="seat-product-bottle">${bottleMarkup?`<span class="seat-bottle">${bottleMarkup}</span>`:''}</div><div class="seat-drink">${esc(drink.name||'Напиток')}</div></div><div class="seat-label">${esc(seat.name||'Участник')}${seat.isAI?' ✦':''}</div></div>`;
   layer.append(card);
  });
  if(seats.length===1||seats.length===3||seats.length===6){const extraSetting=document.createElement('div');extraSetting.className='seat-extra-setting';extraSetting.innerHTML=placeSettingSvg();layer.append(extraSetting)}
  const toast=$('#table-toast'),toastVisible=!!(state.toast?.text&&!toastIsComplete());
- if(toastVisible){toast.innerHTML=`<span>${esc(state.toast.text)}</span><small>— ${esc(state.toast.name||'Гость')}</small><em>Чокнитесь, чтобы закрыть тост</em>`;toast.classList.remove('hidden')}else toast.classList.add('hidden');
+ if(toastVisible){toast.innerHTML=`<span>${esc(state.toast.text)}</span><small>— ${esc(state.toast.name||'Участник')}</small><em>Чокнитесь, чтобы закрыть тост</em>`;toast.classList.remove('hidden')}else toast.classList.add('hidden');
  if(!state.roomCode){$('#room-code-display').classList.add('hidden');$('#room-status-text').textContent='Пока никого нет за столом';$('#table-empty').classList.remove('hidden');$('#table-empty h2').textContent='Стол накрыт!';$('#table-empty p').textContent='Осталось собрать друзей.';$('#table-empty .compact-actions').classList.remove('hidden')}
  const audience=toastAudience(),inAudience=!!(state.toast?.at&&audience.includes(state.uid));
  const myAck=!!(inAudience&&Number(state.toastAcks[state.uid])===Number(state.toast.at));
@@ -478,7 +492,7 @@ function renderDrinks(){
  $('#drink-selection-note').textContent=`Сейчас выбран: ${currentDrink().name}.`;
 }
 function renderProfile(){
- const p=state.profile;$('#profile-avatar').src=safeImage(p.avatar);$('#profile-name').value=p.name||'';
+ const p=state.profile;$('#profile-avatar').src=safeImage(p.avatar);if(!profileNameDirty&&document.activeElement!==$('#profile-name'))$('#profile-name').value=cleanName(p.name);
  const drink=currentDrink();$('#profile-drink-name').textContent=drink.name;$('#profile-drink-brand').textContent=drink.brand||drink.cat;
  $('#profile-drink-picture').innerHTML=bottleImageMarkup(drink,'small');
  const friends=Object.values(p.friends||{});$('#friends-count').textContent=friends.length;
@@ -487,7 +501,7 @@ function renderProfile(){
 }
 
 function renderAvatarOptions(){for(const kind of ['male','female']){$('#'+kind+'-avatars').innerHTML=Array.from({length:10},(_,i)=>{const id=`${kind}-${String(i+1).padStart(2,'0')}`,src=`assets/avatars/${id}.webp`;return `<button class="avatar-option ${state.profile.avatarId===id?'selected':''}" data-avatar="${id}" type="button" aria-label="Аватар ${i+1}"><img src="${src}" alt=""></button>`}).join('')}}
-async function saveProfile(){const name=$('#profile-name').value.trim().slice(0,28);if(!name){notice('Напиши, как тебя представить друзьям.');return}state.profile.name=name;try{await saveProfileCloud();await updateMySeat();renderProfile();notice('Профиль сохранён.')}catch(e){persistProfile();notice(fbError(e))}}
+async function saveProfile(){const name=cleanName($('#profile-name').value);if(!name){notice('Напиши, как тебя представить друзьям.');return}state.profile.name=name;profileNameDirty=false;persistProfile();try{await saveProfileCloud();await updateMySeat();renderProfile();notice('Профиль сохранён.')}catch(e){persistProfile();notice(fbError(e))}}
 async function uploadProfilePhoto(file){if(!file)return;try{const url=await uploadFile(file);state.profile.avatar=url;state.profile.avatarId='custom';persistProfile();if(state.fb)await saveProfileCloud();await updateMySeat();renderProfile();renderTable();notice(state.fb?'Фото сохранено и синхронизировано.':'Фото сохранено на этом устройстве; при следующем подключении оно синхронизируется.')}catch(e){notice(fbError(e))}}
 function fileAsDataUrl(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
 async function addCustomDrink(form){const fd=new FormData(form);const name=String(fd.get('name')||'').trim();if(!name)throw new Error('Укажи название напитка.');const file=fd.get('photo');let photo='';if(file&&file.size)photo=await uploadFile(file);const id='custom-'+Date.now();const drink={id,name,brand:'Мой напиток',cat:String(fd.get('category')||'Своё'),glass:String(fd.get('glass')||'tumbler'),color:safeColor(String(fd.get('color')||'#c68a32')),emoji:'🍾',photo};state.customDrinks.push(drink);save(STORE.customDrinks,state.customDrinks);if(state.fb)await saveProfileCloud();closeModal('custom-drink-modal');form.reset();await selectDrink(id);notice('Твой напиток добавлен в барную карту.')}
@@ -542,7 +556,7 @@ async function transferRoomHost(code,next){
  await D.update(D.ref(db),{
   [`buhariki/v1/activeCodes/${code}/hostUid`]:next.uid,
   [roomPath(code,'meta/hostUid')]:next.uid,
-  [roomPath(code,'meta/hostName')]:next.name||'Гость'
+  [roomPath(code,'meta/hostName')]:next.name||'Участник'
  });
 }
 async function closeEmptyRoom(code){
@@ -552,9 +566,9 @@ async function closeEmptyRoom(code){
  await D.remove(D.ref(db,`buhariki/v1/activeCodes/${code}`));
 }
 async function leaveRoom(options={}){
- if(!state.roomCode)return;
+ if(!state.roomCode||state.leavingRoom)return;
  const reason=options.reason||'manual',code=state.roomCode;
- state.leavingRoom=true;
+ state.leavingRoom=true;renderVoiceControls();
  stopIdleMonitor();stopStalePrune();stopVoiceHeartbeat();
  await voiceController.leave({silent:true});
  let finalMessage=reason==='idle'?'15 минут без активности — вы автоматически покинули застолье.':'Вы покинули застолье.';
@@ -593,39 +607,44 @@ async function leaveRoom(options={}){
  }catch(e){console.warn('Leave room cleanup',e);finalMessage+=' Не все данные удалось очистить из-за потери связи.'}
  leaveLocalRoom(finalMessage);
 }
+async function exitApp(){
+ const button=$('#app-exit');if(state.leavingRoom||button.disabled)return;
+ button.disabled=true;
+ try{
+  $$('.modal-backdrop').forEach(modal=>modal.classList.add('hidden'));
+  if(state.roomCode)await leaveRoom({reason:'manual'});
+  else{await voiceController.leave({silent:true});leaveLocalRoom('До новых встреч!');}
+ }finally{button.disabled=false;}
+}
 function leaveLocalRoom(message='Вы покинули застолье.'){
  const oldCode=state.roomCode;
  stopIdleMonitor();stopStalePrune();stopVoiceHeartbeat();
  if(oldCode&&state.presenceKey)releasePresenceConnection(oldCode).catch(()=>{});
  voiceController.leave({silent:true}).catch(()=>{});
  for(const u of state.unsubs.splice(0))try{u()}catch{}
- $('#shared-audio').pause();state.music=null;state.localMusicMuted=false;
+ state.music=null;state.localMusicMuted=false;
  if(state.chatUnsub){state.chatUnsub();state.chatUnsub=null}
  state.chatMessages=[];state.chatPeer=null;state.chatMode='public';state.roomCode='';state.roomMeta=null;state.seats={};state.seatKeys={};state.seatsReady=false;state.lastPruneAt=0;state.presence={};state.presenceReady=false;state.presenceKey='';state.lastActivityAt=0;state.lastActivityWriteAt=0;state.lastPruneAt=0;state.toast=null;state.toastAcks={};state.clink=null;state.music=null;state.leavingRoom=false;state.hostRecoveryInFlight=false;
  save(STORE.room,'');
  try{const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url.pathname+url.search+url.hash)}catch{}
- setConnection('Не за столом',false);$('#room-code-display').classList.add('hidden');state.section='table';showWelcome();renderTable();notice(message);
+ setConnection('Не за столом',false);$('#room-code-display').classList.add('hidden');state.section='table';state.cameraError='';state.videoTracks.clear();state.voiceSpeakers.clear();showWelcome();renderTable();notice(message);
 }
 async function invite(){if(!state.roomCode)return showRoomModal('create');const link=location.origin+location.pathname+'?room='+state.roomCode;try{await navigator.clipboard.writeText(`Присоединяйся к Бухарикам! Код: ${state.roomCode}\n${link}`);notice('Приглашение скопировано.')}catch{showRoomModal('waiting')}}
 function pairPath(peer){const a=[state.uid,peer].sort();return `buhariki/v1/directMessages/${a[0]}/${a[1]}`}
 function openChat(peer=null){state.chatMode=peer?'private':'public';state.chatPeer=peer;$('#chat-modal-title').textContent=peer?(state.profile.friends[peer]?.alias||state.profile.friends[peer]?.name||'Личное сообщение'):'Наш разговор';openModal('chat-modal');subscribeChat();}
 function subscribeChat(){if(state.chatUnsub){state.chatUnsub();state.chatUnsub=null}const sw=$('#chat-switch');sw.innerHTML=`<button class="chat-switch-button ${state.chatMode==='public'?'active':''}" data-chat="public" type="button">Общий чат</button>`;if(state.chatMode==='private'){const f=state.profile.friends[state.chatPeer]||{};sw.innerHTML+=`<button class="chat-switch-button active" data-chat="private" type="button">${esc(f.alias||f.name||'Личное')}</button>`}else{Object.values(state.seats).filter(s=>s.uid&&s.uid!==state.uid&&!s.isAI).forEach(s=>{sw.innerHTML+=`<button class="chat-switch-button" data-dm="${esc(s.uid)}" type="button">${esc(s.name)}</button>`})}if(state.chatMode==='public'){if(!inRoom()){state.chatMessages=[];renderChatMessages();return}const {D,db}=state.fb;state.chatUnsub=D.onValue(D.ref(db,roomPath(state.roomCode,'messages/public')),snap=>{state.chatMessages=Object.values(snap.val()||{}).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-100);renderChatMessages()})}else if(state.chatPeer==='ai-buharik'){state.chatMessages=load(STORE.aiChat,[]);renderChatMessages()}else if(state.fb){const {D,db}=state.fb;state.chatUnsub=D.onValue(D.ref(db,pairPath(state.chatPeer)),snap=>{state.chatMessages=Object.values(snap.val()||{}).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-100);renderChatMessages()})}else{state.chatMessages=[];renderChatMessages()}}
-function renderChatMessages(){const box=$('#chat-messages');box.innerHTML=state.chatMessages.length?state.chatMessages.map(m=>`<div class="chat-message ${m.uid===state.uid&&m.name!=='Бухарик AI'?'mine':''}"><strong>${esc(m.name||'Гость')}</strong><p>${esc(m.text)}</p><time>${m.at?new Date(m.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''}</time></div>`).join(''):'<div class="empty-friends">Здесь пока тихо. Начни разговор первым!</div>';box.scrollTop=box.scrollHeight}
+function renderChatMessages(){const box=$('#chat-messages');box.innerHTML=state.chatMessages.length?state.chatMessages.map(m=>`<div class="chat-message ${m.uid===state.uid&&m.name!=='Бухарик AI'?'mine':''}"><strong>${esc(m.name||'Участник')}</strong><p>${esc(m.text)}</p><time>${m.at?new Date(m.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''}</time></div>`).join(''):'<div class="empty-friends">Здесь пока тихо. Начни разговор первым!</div>';box.scrollTop=box.scrollHeight}
 async function sendMessage(text){text=text.trim();if(!text)return;markRoomActivity(true);if(state.chatMode==='public'){if(!inRoom())return notice('Для общего чата нужно быть за столом.');const {D,db}=state.fb;await D.push(D.ref(db,roomPath(state.roomCode,'messages/public')),{uid:state.uid,name:state.profile.name,text,at:D.serverTimestamp()});if(state.seats['ai-buharik'])maybeAiReply(text)}else if(state.chatPeer==='ai-buharik'){const msgs=load(STORE.aiChat,[]);msgs.push({uid:state.uid,name:state.profile.name,text,at:Date.now()});save(STORE.aiChat,msgs);state.chatMessages=msgs;renderChatMessages();setTimeout(()=>{const reply={uid:'ai-buharik',name:'Бухарик AI',text:aiReply(text),at:Date.now()};const next=load(STORE.aiChat,[]);next.push(reply);save(STORE.aiChat,next);if(state.chatPeer==='ai-buharik'){state.chatMessages=next;renderChatMessages()}},850)}else{if(!state.fb){await ensureFirebase();subscribeChat()}const {D,db}=state.fb;await D.push(D.ref(db,pairPath(state.chatPeer)),{uid:state.uid,name:state.profile.name,text,at:D.serverTimestamp()})}}
 function aiReply(text){const t=text.toLowerCase();if(t.includes('тост'))return 'За дружбу, которая не боится ни расстояний, ни обновлений!';if(t.includes('как дела')||t.includes('как ты'))return 'У меня всё виртуально прекрасно. А у вас, судя по компании, вечер удался!';if(t.includes('?'))return 'Интересный вопрос. Предлагаю не торопиться с ответом и сначала выслушать всех за столом.';return AI_LINES[Math.floor(Math.random()*AI_LINES.length)]}
 function maybeAiReply(text){setTimeout(async()=>{if(!inRoom()||!state.seats['ai-buharik'])return;try{const {D,db}=state.fb;await D.push(D.ref(db,roomPath(state.roomCode,'messages/public')),{uid:'ai-buharik',name:'Бухарик AI',text:aiReply(text),at:D.serverTimestamp()})}catch{}},1200)}
 function renameFriend(uid){const f=state.profile.friends[uid];if(!f)return;const alias=prompt('Как будем называть этого собутыльника в твоём списке?',f.alias||f.name||'');if(alias===null)return;f.alias=alias.trim()||f.name;saveFriend(f).catch(()=>{});renderProfile();notice('Имя в твоём списке изменено.')}
-function renderMusic(){const tracks=state.tracks;$('#music-empty').classList.toggle('hidden',tracks.length>0);$('#music-track-list').innerHTML=tracks.map((t,i)=>`<button class="music-track" data-track="${i}" type="button"><span>💿</span><span><strong>${esc(t.title)}</strong><small>${i===state.selectedTrack?'Выбрано для воспроизведения':'Музыкальная полка'}</small></span></button>`).join('');const t=tracks[state.selectedTrack];if(t){$('#music-track-title').textContent=t.title;$('#music-track-subtitle').textContent='Композиция из вашей музыкальной полки.'}else{$('#music-track-title').textContent='Пока пластинка ждёт';$('#music-track-subtitle').textContent='Позже добавим сюда ваши любимые композиции.'}}
-async function playTrack(index){if(!state.tracks.length)return notice('Сначала добавим музыку в музыкальную полку.');if(inRoom()&&!isHost())return notice('Общую музыку переключает ведущий застолья.');state.selectedTrack=(index+state.tracks.length)%state.tracks.length;const track=state.tracks[state.selectedTrack],audio=$('#shared-audio');audio.src=track.url;audio.volume=Number($('#music-volume').value);try{await audio.play();state.localPlaying=true;$('.vinyl')?.classList.add('playing');$('#music-play').textContent='Ⅱ';if(inRoom()&&isHost()){const {D,db}=state.fb;await D.update(D.ref(db,roomPath(state.roomCode,'meta/music')),{trackUrl:track.url,title:track.title,playing:true,startedAt:Date.now()+state.serverOffset,by:state.uid})}renderMusic()}catch(e){notice('Браузер не разрешил воспроизведение. Нажми ещё раз.') }}
-async function toggleMusic(){const audio=$('#shared-audio');if(inRoom()&&!isHost()){if(audio.paused){if(!state.music?.trackUrl)return notice('Ведущий ещё не включил музыку.');state.localMusicMuted=false;const elapsed=Math.max(0,((Date.now()+state.serverOffset)-(state.music.startedAt||Date.now()))/1000);if(audio.src!==state.music.trackUrl)audio.src=state.music.trackUrl;audio.currentTime=elapsed;try{await audio.play();$('#music-play').textContent='Ⅱ';$('.vinyl')?.classList.add('playing')}catch{notice('Нажми ещё раз, чтобы разрешить звук.')}}else{state.localMusicMuted=true;audio.pause();$('#music-play').textContent='▶';$('.vinyl')?.classList.remove('playing')}return}if(audio.paused){if(!audio.src)return playTrack(state.selectedTrack);await audio.play();state.localPlaying=true;$('#music-play').textContent='Ⅱ';$('.vinyl')?.classList.add('playing');if(inRoom()&&isHost()){const {D,db}=state.fb;await D.update(D.ref(db,roomPath(state.roomCode,'meta/music')),{playing:true,startedAt:Date.now()+state.serverOffset,by:state.uid})}}else{audio.pause();state.localPlaying=false;$('#music-play').textContent='▶';$('.vinyl')?.classList.remove('playing');if(inRoom()&&isHost()){const {D,db}=state.fb;await D.update(D.ref(db,roomPath(state.roomCode,'meta/music')),{playing:false,by:state.uid})}}}
-function syncRoomMusic(music){state.music=music;if(!music?.trackUrl)return;const audio=$('#shared-audio');if(inRoom()&&!isHost()&&state.localMusicMuted)return;if(audio.src!==music.trackUrl)audio.src=music.trackUrl;if(music.playing){const elapsed=Math.max(0,((Date.now()+state.serverOffset)-(music.startedAt||Date.now()))/1000);if(Math.abs(audio.currentTime-elapsed)>2)audio.currentTime=elapsed;audio.play().then(()=>{$('#music-play').textContent='Ⅱ';$('.vinyl')?.classList.add('playing')}).catch(()=>notice('Нажми воспроизведение, чтобы разрешить звук.'))}else{audio.pause();state.localMusicMuted=false;$('#music-play').textContent='▶';$('.vinyl')?.classList.remove('playing')}if(music.title)$('#music-track-title').textContent=music.title}
 function showProfilePhotoPicker(){$('#profile-photo-input').click()}
 function updateVoiceSpeakerCards(){
  $$('.seat-card').forEach(card=>card.classList.toggle('speaking',state.voiceSpeakers.has(String(card.dataset.uid))));
 }
 function renderVoiceControls(){
  const panel=$('#voice-panel');if(!panel)return;
- const activeRoom=inRoom();panel.classList.toggle('hidden',!activeRoom);
+ const activeRoom=inRoom()&&!state.leavingRoom;panel.classList.toggle('hidden',!activeRoom);
  const voice=state.voice||{};
  const status=$('#voice-status-text'),detail=$('#voice-status-detail'),dot=$('#voice-status-dot');
  const join=$('#voice-join'),mute=$('#voice-mute'),leave=$('#voice-leave'),video=$('#video-toggle'),cameraSwitch=$('#video-switch');
@@ -645,33 +664,38 @@ function renderVoiceControls(){
  };
  const [title,description]=labels[voice.status]||labels.idle;
  status.textContent=title;detail.textContent=voice.message&&['warning','autoplay','unavailable','error'].includes(voice.status)?voice.message:description;
+ if(state.cameraError)detail.textContent=state.cameraError;
  dot.classList.toggle('connected',!!voice.connected);dot.classList.toggle('busy',!!voice.joining||voice.status==='reconnecting');
  join.disabled=!!voice.joining||!!voice.connected;join.textContent=voice.joining?'Подключаемся…':'Подключить голос';join.dataset.short=voice.joining?'Ждём…':'Голос +';join.setAttribute('aria-label',join.textContent);
  mute.disabled=!voice.connected;mute.textContent=voice.muted?'Включить микрофон':'Выключить микрофон';mute.dataset.short=voice.muted?'Звук +':'Микрофон';mute.setAttribute('aria-label',mute.textContent);
  leave.disabled=!voice.connected&&!voice.joining;
- video.disabled=!!voice.joining;video.textContent=voice.cameraEnabled?'Выключить камеру':'Включить камеру';video.dataset.short=voice.cameraEnabled?'Стоп':'Камера';video.setAttribute('aria-label',video.textContent);video.title=voice.cameraEnabled?'Выключить видеопоток':'Включить видеосвязь';
- cameraSwitch.disabled=!voice.connected||!voice.cameraEnabled;cameraSwitch.dataset.short='↻';cameraSwitch.setAttribute('aria-label','Переключить камеру');leave.dataset.short='Выйти';leave.setAttribute('aria-label','Отключиться');
+ video.disabled=!!voice.joining||cameraActionBusy;video.textContent=voice.cameraEnabled?'Выключить камеру':'Включить камеру';video.dataset.short=voice.cameraEnabled?'Стоп':'Камера';video.setAttribute('aria-label',video.textContent);video.title=voice.cameraEnabled?'Выключить видеопоток':'Включить видеосвязь';
+ cameraSwitch.disabled=!voice.connected||!voice.cameraEnabled||cameraActionBusy;cameraSwitch.dataset.short='↻';cameraSwitch.setAttribute('aria-label','Переключить камеру');leave.dataset.short='Выйти';leave.setAttribute('aria-label','Отключиться');
 }
-function voiceErrorText(error){
+function voiceErrorText(error,camera=false){
  const name=error?.name||'',code=error?.code||'',message=error?.message||'';
  if(name==='NotAllowedError'||name==='PermissionDeniedError'||/PERMISSION_DENIED|NOT_ALLOWED/i.test(code+' '+message))return 'Браузер не разрешил доступ к камере или микрофону. Разрешите доступ для verseshub.github.io в настройках сайта.';
- if(name==='NotFoundError'||/DEVICE_NOT_FOUND/i.test(code))return 'Не найден микрофон. Проверьте подключение устройства.';
- if(/NotReadableError|TrackStartError/i.test(name))return 'Микрофон занят другим приложением. Закройте его и попробуйте снова.';
+ if(name==='NotFoundError'||/DEVICE_NOT_FOUND/i.test(code))return camera?'Камера не найдена. Проверьте подключение и выбор камеры в браузере.':'Не найден микрофон. Проверьте подключение устройства.';
+ if(/NotReadableError|TrackStartError/i.test(name))return camera?'Камера занята или недоступна. Закройте другие приложения с камерой и повторите.':'Микрофон занят другим приложением. Закройте его и попробуйте снова.';
  return message||'Не удалось подключиться к голосовому чату.';
 }
 async function joinVoiceCall(){
+ if(state.leavingRoom)return;
  markRoomActivity(true);
  if(!inRoom())return notice('Сначала зайдите за общий стол.');
  try{await voiceController.join()}catch(error){notice(voiceErrorText(error));console.warn('Agora join failed',error)}
 }
-async function toggleVideo(){markRoomActivity(true);if(!inRoom())return notice('Сначала зайдите за общий стол.');try{if(!voiceController.isConnected()){let result=await voiceController.join();if(result?.needsRetry)result=await voiceController.join();if(!voiceController.isConnected())return}const enabled=await voiceController.toggleCamera();state.voice={...state.voice,cameraEnabled:enabled};renderVoiceControls();notice(enabled?'Камера включена':'Камера выключена')}catch(error){notice(voiceErrorText(error));console.warn('Agora camera toggle',error)}}
-async function switchVideoCamera(){try{const label=await voiceController.switchCamera();notice(label)}catch(error){notice(voiceErrorText(error))}}
+async function toggleVideo(){if(state.leavingRoom)return;markRoomActivity(true);if(!inRoom())return notice('Сначала зайдите за общий стол.');if(cameraActionBusy)return;cameraActionBusy=true;state.cameraError='';renderVoiceControls();try{if(!voiceController.isConnected()){let result=await voiceController.join();if(result?.needsRetry&&!state.leavingRoom)result=await voiceController.join();if(!voiceController.isConnected()||state.leavingRoom)return}const enabled=await voiceController.toggleCamera();state.voice={...state.voice,cameraEnabled:enabled};renderVoiceControls();notice(enabled?'Камера включена':'Камера выключена')}catch(error){showCameraError(error)}finally{cameraActionBusy=false;renderVoiceControls()}}
+function refreshLocalPreview(){const layer=$('#video-layer');const tile=layer&&[...layer.children].find(n=>n.dataset.uid===String(state.uid));const feed=tile?.querySelector('.video-feed');if(feed){feed._rtcTrack=null;feed._mediaTrack=null;feed.replaceChildren()}renderVideoTiles()}
+async function switchVideoCamera(){if(state.leavingRoom||cameraActionBusy)return;cameraActionBusy=true;renderVoiceControls();try{const label=await voiceController.switchCamera();refreshLocalPreview();notice(label)}catch(error){showCameraError(error)}finally{cameraActionBusy=false;renderVoiceControls()}}
+function showCameraError(error){const message=voiceErrorText(error,true);state.cameraError=message;renderVoiceControls();notice(message);console.warn('Agora camera',error)}
+
 async function toggleVoiceMute(){
  markRoomActivity(true);
  try{const muted=await voiceController.toggleMute();notice(muted?'Микрофон выключен':'Микрофон включён')}catch(error){notice(voiceErrorText(error))}
 }
-function bindEvents(){document.addEventListener('click',async e=>{if(inRoom())markRoomActivity();const nav=e.target.closest('[data-section]');if(nav){setSection(nav.dataset.section);return}const seatCard=e.target.closest('.seat-card');if(seatCard){const uid=seatCard.dataset.uid;if(uid&&uid!==state.uid)openChat(uid);return}const cat=e.target.closest('[data-category]');if(cat){state.category=cat.dataset.category;renderDrinks();return}const drink=e.target.closest('[data-drink]');if(drink){await selectDrink(drink.dataset.drink);return}const avatar=e.target.closest('[data-avatar]');if(avatar){state.profile.avatar=avatar.dataset.avatar+'.webp';state.profile.avatar='assets/avatars/'+state.profile.avatar;state.profile.avatarId=avatar.dataset.avatar;persistProfile();if(state.fb)await saveProfileCloud();await updateMySeat();renderProfile();renderTable();return}const dm=e.target.closest('[data-dm]');if(dm){openChat(dm.dataset.dm);return}const rename=e.target.closest('[data-rename]');if(rename){renameFriend(rename.dataset.rename);return}const chat=e.target.closest('[data-chat]');if(chat){if(chat.dataset.chat==='public'){state.chatMode='public';state.chatPeer=null;subscribeChat()}return}const track=e.target.closest('[data-track]');if(track){await playTrack(Number(track.dataset.track));return}if(e.target.closest('[data-close-modal]')){e.target.closest('.modal-backdrop').classList.add('hidden');return}});
-$('#create-room-open').onclick=()=>showRoomModal('create');$('#join-room-open').onclick=()=>showRoomModal('join');$('#profile-open').onclick=()=>{state.section='profile';showApp()};$('#table-create').onclick=()=>showRoomModal('create');$('#table-join').onclick=()=>showRoomModal('join');$('#invite-button').onclick=invite;$('#room-modal-body').addEventListener('click',async e=>{if(e.target.id==='room-create-confirm')await createRoom();if(e.target.id==='room-join-confirm')await joinRoom();if(e.target.id==='room-edit-profile'){closeModal('room-modal');state.section='profile';showApp()}if(e.target.id==='room-wait-done')closeModal('room-modal');if(e.target.id==='copy-room-code')await invite()});$('#room-modal-body').addEventListener('input',e=>{if(e.target.id==='room-code-input')e.target.value=e.target.value.replace(/\D/g,'').slice(0,3)});
-$('#clink-button').onclick=clink;$('#voice-join').onclick=joinVoiceCall;$('#voice-mute').onclick=toggleVoiceMute;$('#video-toggle').onclick=toggleVideo;$('#video-switch').onclick=switchVideoCamera;$('#voice-leave').onclick=()=>voiceController.leave().catch(e=>notice(voiceErrorText(e)));$('#chat-open').onclick=()=>openChat(null);$('#add-ai-table').onclick=addAiToTable;$('#toast-send').onclick=sendToast;$('#toast-generate').onclick=generateToast;$('#custom-drink-open').onclick=()=>openModal('custom-drink-modal');$('#custom-drink-form').onsubmit=async e=>{e.preventDefault();try{await addCustomDrink(e.target)}catch(err){$('#drink-modal-error').textContent=fbError(err)}};$('#profile-photo-button').onclick=showProfilePhotoPicker;$('#profile-photo-input').onchange=e=>uploadProfilePhoto(e.target.files?.[0]);$('#profile-save').onclick=saveProfile;$('#profile-drink-open').onclick=()=>setSection('drinks');$('#add-ai-friend').onclick=addAiFriend;$('#leave-room').onclick=leaveRoom;$('#chat-form').onsubmit=async e=>{e.preventDefault();const input=$('#chat-input'),text=input.value;input.value='';try{await sendMessage(text)}catch(err){notice(fbError(err))}};$('#music-play').onclick=toggleMusic;$('#music-prev').onclick=()=>playTrack(state.selectedTrack-1);$('#music-next').onclick=()=>playTrack(state.selectedTrack+1);$('#music-volume').oninput=e=>$('#shared-audio').volume=Number(e.target.value);$('#shared-audio').ontimeupdate=()=>{const a=$('#shared-audio');if(a.duration)$('#music-progress-fill').style.width=(a.currentTime/a.duration*100)+'%'};$('#sound-toggle').onclick=()=>{state.sound=!state.sound;$('#sound-toggle').classList.toggle('muted',!state.sound);notice(state.sound?'Звук включён':'Звук выключен')};$('#shared-audio').onended=()=>{if(inRoom()&&isHost())playTrack(state.selectedTrack+1).catch(()=>{})};document.addEventListener('keydown',()=>{if(inRoom())markRoomActivity()},{passive:true});document.addEventListener('input',()=>{if(inRoom())markRoomActivity()},{passive:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&inRoom()){checkIdleTimeout();pruneStaleSeats().then(()=>claimOrphanedHost()).catch(()=>{})}});window.addEventListener('pageshow',()=>{if(inRoom())checkIdleTimeout()});window.addEventListener('online',()=>{if(state.roomCode)ensureFirebase().then(async()=>{await checkIdleTimeout();if(!state.roomCode)return;await armPresenceConnection(state.roomCode);subscribeRoom(state.roomCode);markRoomActivity(true)}).catch(()=>{});else setConnection('На связи',true)});window.addEventListener('offline',()=>setConnection('Нет интернета',false));window.addEventListener('pagehide',()=>voiceController.leave({silent:true}).catch(()=>{}));}
-async function init(){save(STORE.room,'');state.roomCode='';bindEvents();renderDrinks();renderProfile();renderMusic();showWelcome();const roomParam=new URLSearchParams(location.search).get('room');if(roomParam&&/^\d{3}$/.test(roomParam)){showRoomModal('join');setTimeout(()=>{const input=$('#room-code-input');if(input)input.value=roomParam},80)}if('serviceWorker'in navigator){navigator.serviceWorker.register('./service-worker.js').catch(e=>console.warn('SW registration',e))}}
+function bindEvents(){document.addEventListener('click',async e=>{if(inRoom())markRoomActivity();const nav=e.target.closest('[data-section]');if(nav){setSection(nav.dataset.section);return}const seatCard=e.target.closest('.seat-card');if(seatCard){const uid=seatCard.dataset.uid;if(uid&&uid!==state.uid)openChat(uid);return}const cat=e.target.closest('[data-category]');if(cat){state.category=cat.dataset.category;renderDrinks();return}const drink=e.target.closest('[data-drink]');if(drink){await selectDrink(drink.dataset.drink);return}const avatar=e.target.closest('[data-avatar]');if(avatar){state.profile.avatar=avatar.dataset.avatar+'.webp';state.profile.avatar='assets/avatars/'+state.profile.avatar;state.profile.avatarId=avatar.dataset.avatar;persistProfile();if(state.fb)await saveProfileCloud();await updateMySeat();renderProfile();renderTable();return}const dm=e.target.closest('[data-dm]');if(dm){openChat(dm.dataset.dm);return}const rename=e.target.closest('[data-rename]');if(rename){renameFriend(rename.dataset.rename);return}const chat=e.target.closest('[data-chat]');if(chat){if(chat.dataset.chat==='public'){state.chatMode='public';state.chatPeer=null;subscribeChat()}return}if(e.target.closest('[data-close-modal]')){e.target.closest('.modal-backdrop').classList.add('hidden');return}});
+$('#create-room-open').onclick=()=>showRoomModal('create');$('#join-room-open').onclick=()=>showRoomModal('join');$('#profile-open').onclick=()=>{state.section='profile';showApp()};$('#table-create').onclick=()=>showRoomModal('create');$('#table-join').onclick=()=>showRoomModal('join');$('#invite-button').onclick=invite;$('#room-modal-body').addEventListener('click',async e=>{if(e.target.id==='room-create-confirm')await createRoom();if(e.target.id==='room-join-confirm')await joinRoom();if(e.target.id==='room-edit-profile'){const draft=$('#room-name')?.value||'';closeModal('room-modal');state.section='profile';showApp();$('#profile-name').value=draft;profileNameDirty=true;}if(e.target.id==='room-wait-done')closeModal('room-modal');if(e.target.id==='copy-room-code')await invite()});$('#room-modal-body').addEventListener('input',e=>{if(e.target.id==='room-code-input')e.target.value=e.target.value.replace(/\D/g,'').slice(0,3)});
+$('#clink-button').onclick=clink;$('#voice-join').onclick=joinVoiceCall;$('#voice-mute').onclick=toggleVoiceMute;$('#video-toggle').onclick=toggleVideo;$('#video-switch').onclick=switchVideoCamera;$('#voice-leave').onclick=()=>voiceController.leave().catch(e=>notice(voiceErrorText(e)));$('#chat-open').onclick=()=>openChat(null);$('#add-ai-table').onclick=addAiToTable;$('#toast-send').onclick=sendToast;$('#toast-generate').onclick=generateToast;$('#custom-drink-open').onclick=()=>openModal('custom-drink-modal');$('#custom-drink-form').onsubmit=async e=>{e.preventDefault();try{await addCustomDrink(e.target)}catch(err){$('#drink-modal-error').textContent=fbError(err)}};$('#profile-photo-button').onclick=showProfilePhotoPicker;$('#profile-photo-input').onchange=e=>uploadProfilePhoto(e.target.files?.[0]);$('#profile-name').addEventListener('input',()=>{profileNameDirty=true});$('#profile-name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveProfile()}});$('#profile-save').onclick=saveProfile;$('#profile-drink-open').onclick=()=>setSection('drinks');$('#add-ai-friend').onclick=addAiFriend;$('#leave-room').onclick=exitApp;$('#app-exit').onclick=exitApp;$('#chat-form').onsubmit=async e=>{e.preventDefault();const input=$('#chat-input'),text=input.value;input.value='';try{await sendMessage(text)}catch(err){notice(fbError(err))}};$('#sound-toggle').onclick=()=>{state.sound=!state.sound;$('#sound-toggle').classList.toggle('muted',!state.sound);notice(state.sound?'Звук включён':'Звук выключен')};document.addEventListener('keydown',()=>{if(inRoom())markRoomActivity()},{passive:true});document.addEventListener('input',()=>{if(inRoom())markRoomActivity()},{passive:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&inRoom()){refreshLocalPreview();checkIdleTimeout();pruneStaleSeats().then(()=>claimOrphanedHost()).catch(()=>{})}});window.addEventListener('pageshow',()=>{if(inRoom()){refreshLocalPreview();checkIdleTimeout()}});window.addEventListener('online',()=>{if(state.roomCode)ensureFirebase().then(async()=>{await checkIdleTimeout();if(!state.roomCode)return;await armPresenceConnection(state.roomCode);subscribeRoom(state.roomCode);markRoomActivity(true)}).catch(()=>{});else setConnection('На связи',true)});window.addEventListener('offline',()=>setConnection('Нет интернета',false));window.addEventListener('pagehide',()=>voiceController.leave({silent:true}).catch(()=>{}));}
+async function init(){save(STORE.room,'');state.roomCode='';bindEvents();renderDrinks();renderProfile();showWelcome();const roomParam=new URLSearchParams(location.search).get('room');if(roomParam&&/^\d{3}$/.test(roomParam)){showRoomModal('join');setTimeout(()=>{const input=$('#room-code-input');if(input)input.value=roomParam},80)}}
 init();

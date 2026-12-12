@@ -52,7 +52,7 @@ async function fakeFetch(request) {
 
 const context = {
   self, caches, fetch: fakeFetch, URL, Response, AbortController,
-  Promise, Map, setTimeout, clearTimeout, console
+  Promise, Map, Headers, setTimeout, clearTimeout, console
 };
 vm.createContext(context);
 vm.runInContext(source, context, { filename: 'service-worker.js' });
@@ -81,11 +81,11 @@ if (!rootHit) throw new Error('Root navigation alias was not cached');
 self.navigator.onLine = false;
 let offlineResponse;
 listeners.fetch({
-  request: { method: 'GET', mode: 'navigate', url: scope },
+  request: { method: 'GET', mode: 'navigate', url: scope, headers:new Headers() },
   respondWith(p) { offlineResponse = p; }
 });
 const offline = await offlineResponse;
-if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.3.1"')) {
+if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.3.5"')) {
   throw new Error('Offline navigation did not return the current cached document');
 }
 
@@ -94,7 +94,7 @@ self.navigator.onLine = true;
 const before = fetchLog.length;
 let onlineResponse;
 listeners.fetch({
-  request: { method: 'GET', mode: 'navigate', url: scope },
+  request: { method: 'GET', mode: 'navigate', url: scope, headers:new Headers() },
   respondWith(p) { onlineResponse = p; }
 });
 const online = await onlineResponse;
@@ -102,18 +102,17 @@ if (!online || !online.ok || fetchLog.length <= before) throw new Error('Network
 
 console.log('PASS: Service Worker install and complete static precache');
 console.log('PASS: cached root navigation alias');
-console.log('PASS: offline navigation fallback returns version 0.3.1');
+console.log('PASS: offline navigation fallback returns version 0.3.5');
 console.log('PASS: online navigation attempts network before cache fallback');
 // Activation removes caches left by superseded builds.
 stores.set(`buhariki:${scope}:0.1.6`, new Map());
 stores.set(`buhariki:${scope}:0.1.5`, new Map());
-stores.set('buhariki-v014', new Map());
-stores.set('buhariki-v013', new Map());
+stores.set(`buhariki:https://example.github.io/other/:0.1.6`, new Map());
 let activationPromise;
 listeners.activate({ waitUntil(p) { activationPromise = p; } });
 await activationPromise;
 const afterActivation = await caches.keys();
-if (afterActivation.includes(`buhariki:${scope}:0.1.6`) || afterActivation.includes(`buhariki:${scope}:0.1.5`) || afterActivation.includes('buhariki-v014') || afterActivation.includes('buhariki-v013')) throw new Error('Legacy draft cache was not removed');
+if (afterActivation.includes(`buhariki:${scope}:0.1.6`) || afterActivation.includes(`buhariki:${scope}:0.1.5`) || !afterActivation.includes('buhariki:https://example.github.io/other/:0.1.6')) throw new Error('Legacy draft cache was not removed');
 console.log('PASS: superseded draft caches removed on activation');
 // Cross-origin branded product images are cached after their first online view.
 const remoteUrl = 'https://cdn.example.com/jack-daniels.jpg';

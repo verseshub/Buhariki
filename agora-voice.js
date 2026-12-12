@@ -325,9 +325,20 @@ export function createAgoraVoiceController({
     if (!connected || !client) throw new Error('Сначала подключитесь к голосовому чату.');
     if (!cameraEnabled) {
       const AgoraRTC = await loadSdk();
-      const track = await AgoraRTC.createCameraVideoTrack({ encoderConfig: '360p_4' });
-      try { await client.publish([track]); } catch (error) { track.close(); throw error; }
+      const activeClient=client, activeOperation=operationId;
+      let track;
+      try { track=await AgoraRTC.createCameraVideoTrack({encoderConfig:{width:640,height:360,frameRate:15}}); }
+      catch(error){
+        // Retry only capture constraints; never retry a denied permission automatically.
+        if(!/Overconstrained|ConstraintNotSatisfied|CONSTRAINT|INVALID_PARAMS/i.test(String(error?.name)+' '+String(error?.code)+' '+String(error?.message)))throw error;
+        track=await AgoraRTC.createCameraVideoTrack();
+      }
+      if(activeOperation!==operationId||activeClient!==client){track.close();return false;}
+
+      try { await activeClient.publish([track]); } catch (error) { track.close(); throw error; }
+      if(activeOperation!==operationId||activeClient!==client){track.close();return false;}
       videoTrack = track; cameraEnabled = true;
+      track.on?.('track-ended',()=>{if(videoTrack!==track)return;videoTrack=null;cameraEnabled=false;try{track.close()}catch{};try{onVideo(String(uid),null,false)}catch{};emit('warning','Камера отключилась. Нажмите «Камера», чтобы включить её снова.');});
       try { onVideo(String(uid), videoTrack, true); } catch {}
       emit('connected', 'Камера включена.');
       return true;
@@ -347,9 +358,11 @@ export function createAgoraVoiceController({
     const devices = await AgoraRTC.getCameras();
     if (!devices || devices.length < 2) throw new Error('Другая камера не найдена.');
     const current = videoTrack.getTrackLabel?.() || '';
-    const index = devices.findIndex(device => device.label === current);
+    const currentId=videoTrack.getMediaStreamTrack?.()?.getSettings?.()?.deviceId;
+    const index = devices.findIndex(device => currentId?device.deviceId===currentId:device.label===current);
     const next = devices[(index + 1 + devices.length) % devices.length];
     await videoTrack.setDevice(next.deviceId);
+    try{onVideo(String(uid),videoTrack,true)}catch{}
     return next.label || 'Камера переключена';
   }
 
@@ -382,6 +395,7 @@ export function createAgoraVoiceController({
     try { onSpeakers([]); } catch {}
     try { for (const videoUid of oldRemoteVideoUsers) onVideo(videoUid, null, false); if (oldUid) onVideo(String(oldUid), null, false); } catch {}
     try { oldTrack?.close(); } catch {}
+    try { oldVideoTrack?.close(); } catch {}
     try { if (oldClient) await oldClient.leave(); } catch (error) { console.warn('Agora leave failed:', error); }
     emit('idle', silent ? '' : 'Вы отключились от голосового чата.');
   }

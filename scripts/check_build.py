@@ -4,7 +4,7 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.3.1'
+VERSION = '0.3.5'
 
 class Parser(HTMLParser):
     def __init__(self):
@@ -32,9 +32,7 @@ if missing:
     raise SystemExit('FAIL: missing HTML resources: ' + ', '.join(missing))
 
 sw = (ROOT / 'service-worker.js').read_text(encoding='utf-8')
-asset_block = sw.split('const ASSETS=')[1].split(';', 1)[0]
-precache = re.findall(r"'\./([^']+)'", asset_block)
-precache += [f'assets/avatars/{kind}-{i:02d}.webp' for kind in ('male', 'female') for i in range(1, 11)]
+precache = [x.removeprefix('./') for x in json.loads(re.search(r'const REQUIRED=(.*);', sw)[1])]
 missing = [name for name in precache if not (ROOT / name).exists()]
 if missing:
     raise SystemExit('FAIL: missing Service Worker assets: ' + ', '.join(missing))
@@ -105,7 +103,7 @@ if 'voice-join' not in html or 'voice-mute' not in html or 'voice-leave' not in 
     raise SystemExit('FAIL: voice controls are missing from the room UI')
 if 'download.agora.io' in sw:
     raise SystemExit('FAIL: Agora CDN must not be included in offline precache')
-if "const VERSION='" + VERSION + "'" not in sw:
+if "const VERSION=" + json.dumps(VERSION) not in sw:
     raise SystemExit('FAIL: Service Worker version mismatch')
 if f'name="yuch-version" content="{VERSION}"' not in html:
     raise SystemExit('FAIL: HTML version metadata mismatch')
