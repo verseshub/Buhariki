@@ -1,6 +1,6 @@
 import { createAgoraVoiceController } from './agora-voice.js';
 const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
-const APP_VERSION='0.2.3';
+const APP_VERSION='0.2.5';
 const IDLE_TIMEOUT_MS=15*60*1000;
 const STALE_GRACE_MS=30000;
 const ACTIVITY_WRITE_THROTTLE_MS=5000;
@@ -206,16 +206,21 @@ async function claimOrphanedHost(){
 async function resetEmptyRoomSession(code){
  if(!state.fb||!code)return;
  const {D,db}=state.fb,activeHostRef=D.ref(db,`buhariki/v1/activeCodes/${code}/hostUid`);
+ state.firebaseStage='передача ведущего: транзакция activeCodes/hostUid';
  const hostTx=await D.runTransaction(activeHostRef,old=>{if(old===state.uid)return old;if(old&&state.seats[old])return;return state.uid},{applyLocally:false});
  if(!hostTx.committed)throw new Error('Не удалось назначить ведущего для нового застолья.');
+ state.firebaseStage='передача ведущего: запись activeCodes/hostUid и rooms/meta';
  await D.update(D.ref(db),{
   [`buhariki/v1/activeCodes/${code}/hostUid`]:state.uid,
   [roomPath(code,'meta/hostUid')]:state.uid,
   [roomPath(code,'meta/hostName')]:state.profile.name||'Гость'
  });
+ state.firebaseStage='сброс музыки пустого стола';
  await D.update(D.ref(db,roomPath(code,'meta')),{music:{playing:false,trackUrl:'',title:'',startedAt:0}});
+ state.firebaseStage='чтение мест после передачи ведущего';
  const seats=(await D.get(D.ref(db,roomPath(code,'seats')))).val()||{};
- for(const [slot,seat] of Object.entries(seats))if(seat?.isAI)await D.remove(D.ref(db,roomPath(code,'seats/'+slot)));
+ for(const [slot,seat] of Object.entries(seats))if(seat?.isAI){state.firebaseStage='удаление ИИ-собутыльника со стола';await D.remove(D.ref(db,roomPath(code,'seats/'+slot)))}
+ state.firebaseStage='очистка тоста, чоканья и общего чата';
  await Promise.all([
   D.remove(D.ref(db,roomPath(code,'toast/latest'))),
   D.remove(D.ref(db,roomPath(code,'toast/acks'))),

@@ -27,12 +27,12 @@ requireText(rules.rooms.$code.meta.hostUid['.write'], 'Secure host transfer/reco
 requireText(rules.rooms.$code.meta.hostName['.write'], 'Host name transfer/recovery rule missing');
 requireText(rules.activeCodes.$code.hostUid['.write'], 'Active invitation-code host transfer rule missing');
 requireText(rules.rooms.$code.toast.latest['.write'].includes('!newData.exists()'), 'Host cannot clear a previous toast');
-requireText(sw.includes("const VERSION='0.2.4'"), 'Service Worker version not bumped');
-requireText(html.includes('name="yuch-version" content="0.2.4"'), 'HTML release version mismatch');
+requireText(sw.includes("const VERSION='0.2.5'"), 'Service Worker version not bumped');
+requireText(html.includes('name="yuch-version" content="0.2.5"'), 'HTML release version mismatch');
 console.log('PASS: 15-minute idle timeout and activity refresh');
 console.log('PASS: unique Firebase presence connection with onDisconnect removal');
 console.log('PASS: stale participant cleanup and host succession');
 console.log('PASS: explicit exit clears local session and disables auto-restore');
 console.log('PASS: empty-room restart clears old toast, clink and public chat');
 console.log('PASS: Firebase presence, seat activity, host transfer and cleanup rules exist');
-console.log('PASS: PWA release metadata 0.2.4');
+console.log('PASS: PWA release metadata 0.2.5');

@@ -4,7 +4,7 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.2.4'
+VERSION = '0.2.5'
 
 class Parser(HTMLParser):
     def __init__(self):
