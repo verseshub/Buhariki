@@ -649,7 +649,7 @@ function renderVoiceControls(){
  join.disabled=!!voice.joining||!!voice.connected;join.textContent=voice.joining?'Подключаемся…':voice.status==='ready-retry'?'Подключить голос':'Подключить голос';
  mute.disabled=!voice.connected;mute.textContent=voice.muted?'Включить микрофон':'Выключить микрофон';
  leave.disabled=!voice.connected&&!voice.joining;
- video.disabled=!voice.connected;video.textContent=voice.cameraEnabled?'Выключить камеру':'Включить камеру';
+ video.disabled=!!voice.joining;video.textContent=voice.cameraEnabled?'Выключить камеру':'Включить камеру';video.title=voice.cameraEnabled?'Выключить видеопоток':'Включить видеосвязь';
  cameraSwitch.disabled=!voice.connected||!voice.cameraEnabled;
 }
 function voiceErrorText(error){
@@ -664,7 +664,7 @@ async function joinVoiceCall(){
  if(!inRoom())return notice('Сначала зайдите за общий стол.');
  try{await voiceController.join()}catch(error){notice(voiceErrorText(error));console.warn('Agora join failed',error)}
 }
-async function toggleVideo(){markRoomActivity(true);try{const enabled=await voiceController.toggleCamera();state.voice={...state.voice,cameraEnabled:enabled};renderVoiceControls();notice(enabled?'Камера включена':'Камера выключена')}catch(error){notice(voiceErrorText(error));console.warn('Agora camera toggle',error)}}
+async function toggleVideo(){markRoomActivity(true);if(!inRoom())return notice('Сначала зайдите за общий стол.');try{if(!voiceController.isConnected()){let result=await voiceController.join();if(result?.needsRetry)result=await voiceController.join();if(!voiceController.isConnected())return}const enabled=await voiceController.toggleCamera();state.voice={...state.voice,cameraEnabled:enabled};renderVoiceControls();notice(enabled?'Камера включена':'Камера выключена')}catch(error){notice(voiceErrorText(error));console.warn('Agora camera toggle',error)}}
 async function switchVideoCamera(){try{const label=await voiceController.switchCamera();notice(label)}catch(error){notice(voiceErrorText(error))}}
 async function toggleVoiceMute(){
  markRoomActivity(true);

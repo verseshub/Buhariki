@@ -337,7 +337,6 @@ export function createAgoraVoiceController({
     try { if (oldTrack) await client.unpublish(oldTrack); } catch (error) { console.warn('Agora camera unpublish', error); }
     try { onVideo(String(uid), null, false); } catch {}
     try { oldTrack?.close(); } catch {}
-    try { oldVideoTrack?.close(); } catch {}
     emit('connected', 'Камера выключена.');
     return false;
   }
@@ -383,7 +382,6 @@ export function createAgoraVoiceController({
     try { onSpeakers([]); } catch {}
     try { for (const videoUid of oldRemoteVideoUsers) onVideo(videoUid, null, false); if (oldUid) onVideo(String(oldUid), null, false); } catch {}
     try { oldTrack?.close(); } catch {}
-    try { oldVideoTrack?.close(); } catch {}
     try { if (oldClient) await oldClient.leave(); } catch (error) { console.warn('Agora leave failed:', error); }
     emit('idle', silent ? '' : 'Вы отключились от голосового чата.');
   }

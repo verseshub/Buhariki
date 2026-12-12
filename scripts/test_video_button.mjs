@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+assert.match(html,/<button[^>]*id="video-toggle"[^>]*>Включить камеру<\/button>/);
+assert.match(app,/video\.disabled=!!voice\.joining/,'camera button must remain available before voice connection');
+assert.match(app,/if\(!voiceController\.isConnected\(\)\)[\s\S]*?voiceController\.join\(\)/,'camera action must establish Agora connection when needed');
+assert.match(app,/if\(result\?\.needsRetry\)result=await voiceController\.join\(\)/,'camera action must handle first SDK-load retry');
+assert.match(app,/const enabled=await voiceController\.toggleCamera\(\)/,'camera action must publish video after connection');
+console.log('PASS: camera control visible/enabled in active room before voice connection');
+console.log('PASS: camera action joins Agora, handles SDK warm-up retry, then toggles video');
