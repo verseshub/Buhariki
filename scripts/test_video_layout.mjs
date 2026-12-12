@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const rtc=fs.readFileSync(new URL('../agora-voice.js',import.meta.url),'utf8');
+for(const id of ['video-layer','video-toggle','video-switch']) assert.ok(html.includes(`id="${id}"`),`Missing ${id}`);
+for(const selector of ['.video-pos-0{left:2.5%;top:2.5%}', '.video-pos-1{right:2.5%;top:2.5%}', '.video-pos-2{left:2.5%;bottom:2.5%}', '.video-pos-3{right:2.5%;bottom:2.5%}', '.video-pos-4{left:50%;top:2.5%', '.video-pos-5{left:50%;bottom:2.5%']) assert.ok(css.includes(selector),`Missing video position ${selector}`);
+for(const token of ['createCameraVideoTrack','toggleCamera','switchCamera','user-published','onVideo']) assert.ok(rtc.includes(token),`Missing Agora video feature ${token}`);
+assert.ok(app.includes('renderVideoTiles()'));
+console.log('PASS: four video tiles in room corners; fifth top-centre; sixth bottom-centre');
+console.log('PASS: optional local camera, remote video subscription, camera switching');

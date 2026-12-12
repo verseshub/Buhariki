@@ -101,12 +101,13 @@ function bottleImageMarkup(drink,mode='grid'){
 }
 
 const BUILTIN_TRACKS=[]; // Add licensed MP3 files under assets/music and register them here in a later update.
-const state={localMusicMuted:false,profile:load(STORE.profile,DEFAULT_PROFILE),customDrinks:load(STORE.customDrinks,[]),tracks:load(STORE.tracks,BUILTIN_TRACKS),section:'table',category:'Все',roomCode:'',roomMeta:null,seats:{},seatKeys:{},seatsReady:false,presence:{},presenceReady:false,presenceKey:'',lastActivityAt:0,lastActivityWriteAt:0,lastPruneAt:0,idleTimer:null,stalePruneTimer:null,voiceHeartbeat:null,activityWriteInFlight:false,leavingRoom:false,hostRecoveryInFlight:false,migratingToastAudience:false,toast:null,toastAcks:{},clink:null,music:null,fb:null,uid:null,serverOffset:0,unsubs:[],chatUnsub:null,chatMode:'public',chatPeer:null,chatMessages:[],sound:true,localPlaying:false,selectedTrack:0,aiTyping:false,voice:{status:'idle',message:'',joining:false,connected:false,muted:false,participantCount:0,sdkReady:false},voiceSpeakers:new Set(),unavailableDrinks:new Set()};
+const state={localMusicMuted:false,profile:load(STORE.profile,DEFAULT_PROFILE),customDrinks:load(STORE.customDrinks,[]),tracks:load(STORE.tracks,BUILTIN_TRACKS),section:'table',category:'Все',roomCode:'',roomMeta:null,seats:{},seatKeys:{},seatsReady:false,presence:{},presenceReady:false,presenceKey:'',lastActivityAt:0,lastActivityWriteAt:0,lastPruneAt:0,idleTimer:null,stalePruneTimer:null,voiceHeartbeat:null,activityWriteInFlight:false,leavingRoom:false,hostRecoveryInFlight:false,migratingToastAudience:false,toast:null,toastAcks:{},clink:null,music:null,fb:null,uid:null,serverOffset:0,unsubs:[],chatUnsub:null,chatMode:'public',chatPeer:null,chatMessages:[],sound:true,localPlaying:false,selectedTrack:0,aiTyping:false,voice:{status:'idle',message:'',joining:false,connected:false,muted:false,cameraEnabled:false,participantCount:0,sdkReady:false},voiceSpeakers:new Set(),videoTracks:new Map(),unavailableDrinks:new Set()};
 state.profile={...DEFAULT_PROFILE,...state.profile,friends:state.profile?.friends||{}};
 const voiceController=createAgoraVoiceController({
  getContext:()=>({roomCode:state.roomCode,uid:state.uid,auth:state.fb?.auth}),
  onState:voiceState=>{state.voice=voiceState;renderVoiceControls();if(voiceState.connected)startVoiceHeartbeat();else stopVoiceHeartbeat()},
- onSpeakers:ids=>{state.voiceSpeakers=new Set(ids.map(String));updateVoiceSpeakerCards();if(state.uid&&state.voiceSpeakers.has(String(state.uid)))markRoomActivity(true)}
+ onSpeakers:ids=>{state.voiceSpeakers=new Set(ids.map(String));updateVoiceSpeakerCards();if(state.uid&&state.voiceSpeakers.has(String(state.uid)))markRoomActivity(true)},
+ onVideo:(uid,track,available)=>{if(available&&track)state.videoTracks.set(String(uid),track);else state.videoTracks.delete(String(uid));renderVideoTiles()}
 });
 const allDrinks=()=>[...DRINKS,...state.customDrinks];
 function normalizeDrinkSelection(){if(!allDrinks().some(d=>d.id===state.profile.drinkId&&(d.photo||d.custom)))state.profile.drinkId=DRINKS.find(d=>d.photo)?.id||DRINKS[0].id}
@@ -408,9 +409,30 @@ async function autoAckDeparted(){
   try{await D.set(D.ref(db,roomPath(state.roomCode,'toast/acks/'+uid)),at)}catch(e){console.warn('Departed participant toast acknowledgement',uid,e)}
  }
 }
+function renderVideoTiles(){
+ const layer=$('#video-layer');if(!layer)return;
+ const seats=Object.values(state.seats||{}).filter(seat=>seat&&!seat.isAI).sort((a,b)=>Number(String(state.seatKeys[a.uid]||'seat0').replace('seat',''))-Number(String(state.seatKeys[b.uid]||'seat0').replace('seat',''))).slice(0,6);
+ const positions=[[0,0],[1,0],[0,1],[1,1],[2,0],[2,1]];
+ const existing=new Map([...layer.children].map(node=>[node.dataset.uid,node]));
+ seats.forEach((seat,index)=>{
+  const uid=String(seat.uid);let tile=existing.get(uid);
+  if(!tile){tile=document.createElement('div');tile.className='video-tile';tile.dataset.uid=uid;tile.innerHTML='<div class="video-feed"></div><div class="video-placeholder"><img alt=""><span></span></div><div class="video-name"></div>';layer.append(tile)}
+  existing.delete(uid);
+  tile.className='video-tile video-pos-'+index;
+  tile.querySelector('.video-placeholder img').src=safeImage(seat.avatar||'assets/avatars/male-01.webp');
+  tile.querySelector('.video-placeholder span').textContent=seat.name||'Гость';
+  tile.querySelector('.video-name').textContent=seat.name||'Гость';
+  const track=state.videoTracks.get(uid),feed=tile.querySelector('.video-feed');
+  tile.classList.toggle('has-video',!!track);
+  if(track&&feed.dataset.playing!=='yes'){feed.dataset.playing='yes';try{track.play(feed)}catch(error){console.warn('Agora video render',error)}}
+  if(!track){feed.dataset.playing='';feed.innerHTML=''}
+ });
+ for(const node of existing.values())node.remove();
+}
+
 function renderTable(){
  const seats=Object.values(state.seats||{}).filter(Boolean).sort((a,b)=>Number(String(state.seatKeys[a.uid]||'seat0').replace('seat',''))-Number(String(state.seatKeys[b.uid]||'seat0').replace('seat',''))),layer=$('#seat-layer');
- layer.innerHTML='';$('#table-stage').dataset.count=String(seats.length||0);
+ layer.innerHTML='';$('#table-stage').dataset.count=String(seats.length||0);renderVideoTiles();
  const positions=seatPositions(seats.length);
  seats.forEach((seat,i)=>{
   const pos=positions[i]||[50,84];
@@ -606,8 +628,8 @@ function renderVoiceControls(){
  const activeRoom=inRoom();panel.classList.toggle('hidden',!activeRoom);
  const voice=state.voice||{};
  const status=$('#voice-status-text'),detail=$('#voice-status-detail'),dot=$('#voice-status-dot');
- const join=$('#voice-join'),mute=$('#voice-mute'),leave=$('#voice-leave');
- if(!activeRoom){join.disabled=true;mute.disabled=true;leave.disabled=true;return}
+ const join=$('#voice-join'),mute=$('#voice-mute'),leave=$('#voice-leave'),video=$('#video-toggle'),cameraSwitch=$('#video-switch');
+ if(!activeRoom){join.disabled=true;mute.disabled=true;leave.disabled=true;video.disabled=true;cameraSwitch.disabled=true;return}
  const labels={
   idle:['Голосовой чат выключен','Подключитесь, чтобы разговаривать с участниками.'],
   loading:['Загружаем голосовой модуль…','Это делается один раз на устройстве.'],
@@ -627,10 +649,12 @@ function renderVoiceControls(){
  join.disabled=!!voice.joining||!!voice.connected;join.textContent=voice.joining?'Подключаемся…':voice.status==='ready-retry'?'Подключить голос':'Подключить голос';
  mute.disabled=!voice.connected;mute.textContent=voice.muted?'Включить микрофон':'Выключить микрофон';
  leave.disabled=!voice.connected&&!voice.joining;
+ video.disabled=!voice.connected;video.textContent=voice.cameraEnabled?'Выключить камеру':'Включить камеру';
+ cameraSwitch.disabled=!voice.connected||!voice.cameraEnabled;
 }
 function voiceErrorText(error){
  const name=error?.name||'',code=error?.code||'',message=error?.message||'';
- if(name==='NotAllowedError'||name==='PermissionDeniedError'||/PERMISSION_DENIED|PERMISSION_DENIED|NOT_ALLOWED/i.test(code+' '+message))return 'Браузер не разрешил доступ к микрофону. Разрешите микрофон для verseshub.github.io в настройках сайта.';
+ if(name==='NotAllowedError'||name==='PermissionDeniedError'||/PERMISSION_DENIED|NOT_ALLOWED/i.test(code+' '+message))return 'Браузер не разрешил доступ к камере или микрофону. Разрешите доступ для verseshub.github.io в настройках сайта.';
  if(name==='NotFoundError'||/DEVICE_NOT_FOUND/i.test(code))return 'Не найден микрофон. Проверьте подключение устройства.';
  if(/NotReadableError|TrackStartError/i.test(name))return 'Микрофон занят другим приложением. Закройте его и попробуйте снова.';
  return message||'Не удалось подключиться к голосовому чату.';
@@ -640,12 +664,14 @@ async function joinVoiceCall(){
  if(!inRoom())return notice('Сначала зайдите за общий стол.');
  try{await voiceController.join()}catch(error){notice(voiceErrorText(error));console.warn('Agora join failed',error)}
 }
+async function toggleVideo(){markRoomActivity(true);try{const enabled=await voiceController.toggleCamera();state.voice={...state.voice,cameraEnabled:enabled};renderVoiceControls();notice(enabled?'Камера включена':'Камера выключена')}catch(error){notice(voiceErrorText(error));console.warn('Agora camera toggle',error)}}
+async function switchVideoCamera(){try{const label=await voiceController.switchCamera();notice(label)}catch(error){notice(voiceErrorText(error))}}
 async function toggleVoiceMute(){
  markRoomActivity(true);
  try{const muted=await voiceController.toggleMute();notice(muted?'Микрофон выключен':'Микрофон включён')}catch(error){notice(voiceErrorText(error))}
 }
 function bindEvents(){document.addEventListener('click',async e=>{if(inRoom())markRoomActivity();const nav=e.target.closest('[data-section]');if(nav){setSection(nav.dataset.section);return}const seatCard=e.target.closest('.seat-card');if(seatCard){const uid=seatCard.dataset.uid;if(uid&&uid!==state.uid)openChat(uid);return}const cat=e.target.closest('[data-category]');if(cat){state.category=cat.dataset.category;renderDrinks();return}const drink=e.target.closest('[data-drink]');if(drink){await selectDrink(drink.dataset.drink);return}const avatar=e.target.closest('[data-avatar]');if(avatar){state.profile.avatar=avatar.dataset.avatar+'.webp';state.profile.avatar='assets/avatars/'+state.profile.avatar;state.profile.avatarId=avatar.dataset.avatar;persistProfile();if(state.fb)await saveProfileCloud();await updateMySeat();renderProfile();renderTable();return}const dm=e.target.closest('[data-dm]');if(dm){openChat(dm.dataset.dm);return}const rename=e.target.closest('[data-rename]');if(rename){renameFriend(rename.dataset.rename);return}const chat=e.target.closest('[data-chat]');if(chat){if(chat.dataset.chat==='public'){state.chatMode='public';state.chatPeer=null;subscribeChat()}return}const track=e.target.closest('[data-track]');if(track){await playTrack(Number(track.dataset.track));return}if(e.target.closest('[data-close-modal]')){e.target.closest('.modal-backdrop').classList.add('hidden');return}});
 $('#create-room-open').onclick=()=>showRoomModal('create');$('#join-room-open').onclick=()=>showRoomModal('join');$('#profile-open').onclick=()=>{state.section='profile';showApp()};$('#table-create').onclick=()=>showRoomModal('create');$('#table-join').onclick=()=>showRoomModal('join');$('#invite-button').onclick=invite;$('#room-modal-body').addEventListener('click',async e=>{if(e.target.id==='room-create-confirm')await createRoom();if(e.target.id==='room-join-confirm')await joinRoom();if(e.target.id==='room-edit-profile'){closeModal('room-modal');state.section='profile';showApp()}if(e.target.id==='room-wait-done')closeModal('room-modal');if(e.target.id==='copy-room-code')await invite()});$('#room-modal-body').addEventListener('input',e=>{if(e.target.id==='room-code-input')e.target.value=e.target.value.replace(/\D/g,'').slice(0,3)});
-$('#clink-button').onclick=clink;$('#voice-join').onclick=joinVoiceCall;$('#voice-mute').onclick=toggleVoiceMute;$('#voice-leave').onclick=()=>voiceController.leave().catch(e=>notice(voiceErrorText(e)));$('#chat-open').onclick=()=>openChat(null);$('#add-ai-table').onclick=addAiToTable;$('#toast-send').onclick=sendToast;$('#toast-generate').onclick=generateToast;$('#custom-drink-open').onclick=()=>openModal('custom-drink-modal');$('#custom-drink-form').onsubmit=async e=>{e.preventDefault();try{await addCustomDrink(e.target)}catch(err){$('#drink-modal-error').textContent=fbError(err)}};$('#profile-photo-button').onclick=showProfilePhotoPicker;$('#profile-photo-input').onchange=e=>uploadProfilePhoto(e.target.files?.[0]);$('#profile-save').onclick=saveProfile;$('#profile-drink-open').onclick=()=>setSection('drinks');$('#add-ai-friend').onclick=addAiFriend;$('#leave-room').onclick=leaveRoom;$('#chat-form').onsubmit=async e=>{e.preventDefault();const input=$('#chat-input'),text=input.value;input.value='';try{await sendMessage(text)}catch(err){notice(fbError(err))}};$('#music-play').onclick=toggleMusic;$('#music-prev').onclick=()=>playTrack(state.selectedTrack-1);$('#music-next').onclick=()=>playTrack(state.selectedTrack+1);$('#music-volume').oninput=e=>$('#shared-audio').volume=Number(e.target.value);$('#shared-audio').ontimeupdate=()=>{const a=$('#shared-audio');if(a.duration)$('#music-progress-fill').style.width=(a.currentTime/a.duration*100)+'%'};$('#sound-toggle').onclick=()=>{state.sound=!state.sound;$('#sound-toggle').classList.toggle('muted',!state.sound);notice(state.sound?'Звук включён':'Звук выключен')};$('#shared-audio').onended=()=>{if(inRoom()&&isHost())playTrack(state.selectedTrack+1).catch(()=>{})};document.addEventListener('keydown',()=>{if(inRoom())markRoomActivity()},{passive:true});document.addEventListener('input',()=>{if(inRoom())markRoomActivity()},{passive:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&inRoom()){checkIdleTimeout();pruneStaleSeats().then(()=>claimOrphanedHost()).catch(()=>{})}});window.addEventListener('pageshow',()=>{if(inRoom())checkIdleTimeout()});window.addEventListener('online',()=>{if(state.roomCode)ensureFirebase().then(async()=>{await checkIdleTimeout();if(!state.roomCode)return;await armPresenceConnection(state.roomCode);subscribeRoom(state.roomCode);markRoomActivity(true)}).catch(()=>{});else setConnection('На связи',true)});window.addEventListener('offline',()=>setConnection('Нет интернета',false));window.addEventListener('pagehide',()=>voiceController.leave({silent:true}).catch(()=>{}));}
+$('#clink-button').onclick=clink;$('#voice-join').onclick=joinVoiceCall;$('#voice-mute').onclick=toggleVoiceMute;$('#video-toggle').onclick=toggleVideo;$('#video-switch').onclick=switchVideoCamera;$('#voice-leave').onclick=()=>voiceController.leave().catch(e=>notice(voiceErrorText(e)));$('#chat-open').onclick=()=>openChat(null);$('#add-ai-table').onclick=addAiToTable;$('#toast-send').onclick=sendToast;$('#toast-generate').onclick=generateToast;$('#custom-drink-open').onclick=()=>openModal('custom-drink-modal');$('#custom-drink-form').onsubmit=async e=>{e.preventDefault();try{await addCustomDrink(e.target)}catch(err){$('#drink-modal-error').textContent=fbError(err)}};$('#profile-photo-button').onclick=showProfilePhotoPicker;$('#profile-photo-input').onchange=e=>uploadProfilePhoto(e.target.files?.[0]);$('#profile-save').onclick=saveProfile;$('#profile-drink-open').onclick=()=>setSection('drinks');$('#add-ai-friend').onclick=addAiFriend;$('#leave-room').onclick=leaveRoom;$('#chat-form').onsubmit=async e=>{e.preventDefault();const input=$('#chat-input'),text=input.value;input.value='';try{await sendMessage(text)}catch(err){notice(fbError(err))}};$('#music-play').onclick=toggleMusic;$('#music-prev').onclick=()=>playTrack(state.selectedTrack-1);$('#music-next').onclick=()=>playTrack(state.selectedTrack+1);$('#music-volume').oninput=e=>$('#shared-audio').volume=Number(e.target.value);$('#shared-audio').ontimeupdate=()=>{const a=$('#shared-audio');if(a.duration)$('#music-progress-fill').style.width=(a.currentTime/a.duration*100)+'%'};$('#sound-toggle').onclick=()=>{state.sound=!state.sound;$('#sound-toggle').classList.toggle('muted',!state.sound);notice(state.sound?'Звук включён':'Звук выключен')};$('#shared-audio').onended=()=>{if(inRoom()&&isHost())playTrack(state.selectedTrack+1).catch(()=>{})};document.addEventListener('keydown',()=>{if(inRoom())markRoomActivity()},{passive:true});document.addEventListener('input',()=>{if(inRoom())markRoomActivity()},{passive:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&inRoom()){checkIdleTimeout();pruneStaleSeats().then(()=>claimOrphanedHost()).catch(()=>{})}});window.addEventListener('pageshow',()=>{if(inRoom())checkIdleTimeout()});window.addEventListener('online',()=>{if(state.roomCode)ensureFirebase().then(async()=>{await checkIdleTimeout();if(!state.roomCode)return;await armPresenceConnection(state.roomCode);subscribeRoom(state.roomCode);markRoomActivity(true)}).catch(()=>{});else setConnection('На связи',true)});window.addEventListener('offline',()=>setConnection('Нет интернета',false));window.addEventListener('pagehide',()=>voiceController.leave({silent:true}).catch(()=>{}));}
 async function init(){save(STORE.room,'');state.roomCode='';bindEvents();renderDrinks();renderProfile();renderMusic();showWelcome();const roomParam=new URLSearchParams(location.search).get('room');if(roomParam&&/^\d{3}$/.test(roomParam)){showRoomModal('join');setTimeout(()=>{const input=$('#room-code-input');if(input)input.value=roomParam},80)}if('serviceWorker'in navigator){navigator.serviceWorker.register('./service-worker.js').catch(e=>console.warn('SW registration',e))}}
 init();

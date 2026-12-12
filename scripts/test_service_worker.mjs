@@ -85,7 +85,7 @@ listeners.fetch({
   respondWith(p) { offlineResponse = p; }
 });
 const offline = await offlineResponse;
-if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.2.5"')) {
+if (!offline || !offline.ok || !(await offline.text()).includes('name="yuch-version" content="0.3.0"')) {
   throw new Error('Offline navigation did not return the current cached document');
 }
 
@@ -102,7 +102,7 @@ if (!online || !online.ok || fetchLog.length <= before) throw new Error('Network
 
 console.log('PASS: Service Worker install and complete static precache');
 console.log('PASS: cached root navigation alias');
-console.log('PASS: offline navigation fallback returns version 0.2.5');
+console.log('PASS: offline navigation fallback returns version 0.3.0');
 console.log('PASS: online navigation attempts network before cache fallback');
 // Activation removes caches left by superseded builds.
 stores.set(`buhariki:${scope}:0.1.6`, new Map());

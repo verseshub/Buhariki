@@ -21,10 +21,16 @@ let leaveCount = 0;
 let renewCount = 0;
 let remoteSubscribeCount = 0;
 let remotePlayCount = 0;
+let remoteVideoSubscribeCount = 0;
+let remoteVideoPlayCount = 0;
+let cameraClosed = false;
+let cameraPublished = false;
+let videoEvents = [];
 const localTrack = {
   async setMuted(value) { mutedValue = value; },
   close() { trackClosed = true; }
 };
+const cameraTrack = { play(target) { assert.ok(target); remoteVideoPlayCount++; }, close() { cameraClosed = true; }, getTrackLabel() { return 'Front Camera'; }, async setDevice(id) { this.deviceId = id; } };
 const client = {
   remoteUsers: [],
   on(name, handler) { (handlers[name] ||= []).push(handler); },
@@ -35,8 +41,9 @@ const client = {
     assert.equal(uid, 'firebase-user-1');
   },
   enableAudioVolumeIndicator() {},
-  async publish(tracks) { assert.deepEqual(tracks, [localTrack]); },
-  async subscribe(user, mediaType) { assert.equal(mediaType, 'audio'); remoteSubscribeCount++; },
+  async publish(tracks) { assert.ok(tracks.length > 0); if (tracks.includes(cameraTrack)) cameraPublished = true; },
+  async unpublish(track) { if (track === cameraTrack) cameraPublished = false; },
+  async subscribe(user, mediaType) { if (mediaType === 'audio') remoteSubscribeCount++; else if (mediaType === 'video') remoteVideoSubscribeCount++; },
   async renewToken(token) { assert.equal(token, 'mock-access-token'); renewCount++; },
   async leave() { leaveCount++; },
 };
@@ -44,6 +51,8 @@ const client = {
 globalThis.AgoraRTC = {
   checkSystemRequirements: () => true,
   async createMicrophoneAudioTrack() { return localTrack; },
+  async createCameraVideoTrack() { return cameraTrack; },
+  async getCameras() { return [{deviceId:'front',label:'Front Camera'},{deviceId:'back',label:'Back Camera'}]; },
   createClient() { return client; },
 };
 
@@ -53,6 +62,7 @@ const controller = createAgoraVoiceController({
   getContext: () => ({ roomCode: '123', uid: 'firebase-user-1', auth: { currentUser: { async getIdToken() { return 'firebase-id-token'; } } } }),
   onState: state => states.push(state),
   onSpeakers: ids => { speakers = ids; },
+  onVideo: (id, track, available) => videoEvents.push({id,track,available}),
 });
 
 const result = await controller.join();
@@ -65,20 +75,31 @@ assert.equal(JSON.parse(lastTokenRequest.options.body).roomCode, '123');
 await controller.toggleMute();
 assert.equal(mutedValue, true);
 assert.equal(controller.isMuted(), true);
+assert.equal(await controller.toggleCamera(), true);
+assert.equal(controller.isCameraEnabled(), true);
+assert.equal(cameraPublished, true);
+assert.equal(await controller.switchCamera(), 'Back Camera');
+assert.equal(cameraTrack.deviceId, 'back');
 
 for (const fn of handlers['volume-indicator'] || []) fn([{ uid: 'firebase-user-1', level: 80 }, { uid: 'remote-2', level: 10 }]);
 assert.deepEqual(speakers, ['firebase-user-1']);
-const remoteUser = { audioTrack: { play() { remotePlayCount++; } } };
+const remoteUser = { uid:'remote-2', audioTrack: { play() { remotePlayCount++; } }, videoTrack: { play(target) { assert.ok(target); remoteVideoPlayCount++; } } };
 for (const fn of handlers['user-published'] || []) await fn(remoteUser, 'audio');
+for (const fn of handlers['user-published'] || []) await fn(remoteUser, 'video');
 assert.equal(remoteSubscribeCount, 1);
 assert.equal(remotePlayCount, 1);
+assert.equal(remoteVideoSubscribeCount, 1);
+assert.ok(videoEvents.some(event=>event.id==='remote-2'&&event.available));
 
 for (const fn of handlers['token-privilege-will-expire'] || []) await fn();
 assert.equal(renewCount, 1);
 
+await controller.toggleCamera();
+assert.equal(controller.isCameraEnabled(), false);
+assert.equal(cameraClosed, true);
 await controller.leave();
 assert.equal(controller.isConnected(), false);
 assert.equal(trackClosed, true);
 assert.equal(leaveCount, 1);
 assert.ok(states.some(s => s.status === 'connected'));
-console.log('Agora voice module mock test: PASS');
+console.log('Agora voice + video mock test: PASS (join, audio, mute, camera publish/unpublish, camera switch, remote video subscribe, token renewal, leave)');

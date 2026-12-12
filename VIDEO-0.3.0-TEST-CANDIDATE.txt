@@ -1,0 +1,45 @@
+БУХАРИКИ 0.3.0 — ВИДЕОЗАСТОЛЬЕ (TEST CANDIDATE)
+
+ОСНОВА
+- Основа: пользовательски подтверждённая Buhariki 0.2.6 FULL.
+- Firebase project, database rules, комнаты, presence, передача ведущего и профиль не изменялись.
+- Cloudflare Worker buhariki-token не изменялся: в выданном пользователем исходнике Agora AccessToken2 уже включает privileges 1 (join), 2 (publish audio), 3 (publish video).
+
+РЕАЛИЗОВАНО
+- Видео включается отдельно после подключения к голосовому чату; камера по умолчанию выключена.
+- Квадратные видеоплитки размещаются по углам комнаты: верхний левый, верхний правый, нижний левый, нижний правый.
+- Пятый участник — по центру сверху; шестой — по центру снизу.
+- При выключенной камере показывается аватар участника.
+- Удалённые видеопотоки автоматически подписываются при публикации и убираются при остановке/выходе.
+- Добавлены кнопки включения/выключения камеры и переключения доступных камер.
+- Для видеодорожки выбран профиль 360p_4 (низкая нагрузка для группового звонка).
+- Голосовая дорожка, mute, обновление токена и выход из канала сохранены.
+
+ПУБЛИКАЦИЯ
+- Worker менять/перепубликовывать не требуется.
+- Firebase Rules менять/перепубликовывать не требуется.
+- Загрузить содержимое Buhariki-0.3.0-UPDATE.zip поверх существующего GitHub Pages репозитория, сохранив структуру путей.
+- После публикации открыть приложение онлайн и дождаться активации Service Worker 0.3.0.
+- Войти за стол, подключить голос, затем отдельно нажать «Включить камеру» и разрешить доступ к камере.
+
+ЛОКАЛЬНЫЕ ПРОВЕРКИ
+- node --check app.js — PASS.
+- node --check agora-voice.js — PASS.
+- node --check service-worker.js — PASS.
+- scripts/check_build.py — PASS: HTML resources, PWA assets, Firebase config/rules and version 0.3.0.
+- scripts/test_agora_voice.mjs — PASS: voice join, audio publish, mute, camera publish/unpublish, camera switch, remote video subscribe, token renewal, leave.
+- scripts/test_video_layout.mjs — PASS: 4 corners + fifth top centre + sixth bottom centre; video controls and Agora video API.
+- scripts/test_service_worker.mjs — PASS: install, full precache, offline fallback, online network-first navigation.
+- scripts/test_join_presence.mjs — PASS.
+- scripts/test_presence_idle.mjs — PASS.
+
+НЕ ПРОВЕРЕНО
+- Реальная камера/видеопотоки между двумя устройствами через Agora SD-RTN.
+- Реальные разрешения камеры и воспроизведение видео в Safari на iPhone / установленном PWA.
+- Одновременная работа пяти-шести реальных участников и качество видео в мобильной сети.
+- Переключение камер на реальном iPhone.
+- Реальный офлайн-релоад после установки версии 0.3.0.
+
+СТАТУС
+- Test candidate, не подтверждённый production video release.
+- Голосовая и обычная сетевая функциональность 0.2.6 сохранена в исходной базе; видеорежим требует пользовательской проверки после публикации.

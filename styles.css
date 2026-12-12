@@ -424,3 +424,16 @@
 .table-stage{position:relative;width:min(100%,650px);height:auto;aspect-ratio:3/4;min-height:0;margin:0 auto;overflow:hidden;border:3px solid #a66a34;border-radius:20px;background:#24140c;box-shadow:inset 0 0 0 2px rgba(255,222,160,.35),0 18px 34px rgba(0,0,0,.36)}
 .table-scene-image{position:absolute;inset:0;z-index:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center}
 @media(max-width:390px){.table-stage{width:100%;height:auto;aspect-ratio:3/4;min-height:0;border-width:2px;border-radius:15px}}
+
+
+/* Buhariki 0.3.0 — optional Agora video tiles around the club room */
+.video-layer{position:absolute;inset:0;z-index:6;pointer-events:none}
+.video-tile{position:absolute;width:clamp(82px,20%,138px);aspect-ratio:1/1;border:3px solid #e6bd72;border-radius:13px;background:linear-gradient(145deg,#17443f,#082b31);box-shadow:0 5px 14px rgba(0,0,0,.45);overflow:hidden;pointer-events:none}
+.video-pos-0{left:2.5%;top:2.5%}.video-pos-1{right:2.5%;top:2.5%}.video-pos-2{left:2.5%;bottom:2.5%}.video-pos-3{right:2.5%;bottom:2.5%}.video-pos-4{left:50%;top:2.5%;transform:translateX(-50%)}.video-pos-5{left:50%;bottom:2.5%;transform:translateX(-50%)}
+.video-feed{position:absolute;inset:0;background:#102c2e}.video-feed video{width:100%!important;height:100%!important;object-fit:cover!important}
+.video-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(145deg,#24554d,#0c3035);color:#ffe5ae;font-size:11px;font-weight:800;text-align:center;padding:5px}
+.video-placeholder img{width:52%;height:52%;object-fit:cover;border-radius:50%;border:2px solid #e8c27c}
+.video-name{position:absolute;left:3px;right:3px;bottom:3px;padding:3px 5px;border-radius:6px;background:rgba(4,24,28,.78);color:#fff0cb;font-size:10px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.video-tile.has-video .video-placeholder{display:none}
+.video-tile.has-video .video-name{background:rgba(4,24,28,.65)}
+@media(max-width:430px){.video-tile{width:clamp(68px,22%,94px);border-width:2px;border-radius:9px}.video-pos-0{left:2%;top:2%}.video-pos-1{right:2%;top:2%}.video-pos-2{left:2%;bottom:2%}.video-pos-3{right:2%;bottom:2%}.video-pos-4{top:2%}.video-pos-5{bottom:2%}.video-name{font-size:9px}}

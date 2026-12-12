@@ -10,6 +10,7 @@ export function createAgoraVoiceController({
   getContext,
   onState = () => {},
   onSpeakers = () => {},
+  onVideo = () => {},
   sdkUrl = DEFAULT_SDK_URL,
   fallbackSdkUrls = FALLBACK_SDK_URLS,
   tokenEndpoint = DEFAULT_TOKEN_ENDPOINT,
@@ -17,6 +18,9 @@ export function createAgoraVoiceController({
   let sdkPromise = null;
   let client = null;
   let audioTrack = null;
+  let videoTrack = null;
+  let cameraEnabled = false;
+  let remoteVideoUsers = new Set();
   let joining = false;
   let connected = false;
   let muted = false;
@@ -35,6 +39,7 @@ export function createAgoraVoiceController({
     muted,
     participantCount: connected ? remoteCount + 1 : 0,
     sdkReady: !!globalThis.AgoraRTC,
+    cameraEnabled,
   });
 
   function emit(status, message = '') {
@@ -190,7 +195,7 @@ export function createAgoraVoiceController({
       if (activeOperation !== operationId || activeClient !== client) return;
       await activeClient.join(fresh.appId, fresh.channel, fresh.token, fresh.uid);
       if (activeOperation !== operationId || activeClient !== client) return;
-      await activeClient.publish([activeTrack]);
+      await activeClient.publish([activeTrack, ...(videoTrack ? [videoTrack] : [])]);
       activeClient.enableAudioVolumeIndicator();
       connected = true;
       remoteCount = activeClient.remoteUsers?.length || 0;
@@ -249,19 +254,30 @@ export function createAgoraVoiceController({
 
       newClient.on('user-published', async (user, mediaType) => {
         try {
-          if (mediaType !== 'audio') return;
-          await newClient.subscribe(user, 'audio');
-          user.audioTrack?.play();
-          updateRemoteCount();
+          if (mediaType === 'audio') {
+            await newClient.subscribe(user, 'audio');
+            user.audioTrack?.play();
+            updateRemoteCount();
+          } else if (mediaType === 'video') {
+            await newClient.subscribe(user, 'video');
+            remoteVideoUsers.add(String(user.uid));
+            try { onVideo(String(user.uid), user.videoTrack || null, true); } catch (error) { console.warn('Agora video callback', error); }
+            updateRemoteCount();
+          }
         } catch (error) {
-          console.warn('Agora remote audio subscribe failed:', error);
-          emit('warning', 'Не удалось подключить звук одного из участников.');
+          console.warn('Agora remote media subscribe failed:', error);
+          emit('warning', mediaType === 'video' ? 'Не удалось подключить видео одного из участников.' : 'Не удалось подключить звук одного из участников.')
         }
       });
-      newClient.on('user-unpublished', updateRemoteCount);
+      newClient.on('user-unpublished', (user, mediaType) => {
+        if (mediaType === 'video') { remoteVideoUsers.delete(String(user.uid)); try { onVideo(String(user.uid), null, false); } catch {} }
+        updateRemoteCount();
+      });
       newClient.on('user-joined', updateRemoteCount);
       newClient.on('user-left', user => {
         speakers.delete(String(user.uid));
+        remoteVideoUsers.delete(String(user.uid));
+        try { onVideo(String(user.uid), null, false); } catch {}
         try { onSpeakers([...speakers]); } catch (error) { console.warn('Agora speaker callback', error); }
         updateRemoteCount();
       });
@@ -305,6 +321,39 @@ export function createAgoraVoiceController({
     }
   }
 
+  async function toggleCamera() {
+    if (!connected || !client) throw new Error('Сначала подключитесь к голосовому чату.');
+    if (!cameraEnabled) {
+      const AgoraRTC = await loadSdk();
+      const track = await AgoraRTC.createCameraVideoTrack({ encoderConfig: '360p_4' });
+      try { await client.publish([track]); } catch (error) { track.close(); throw error; }
+      videoTrack = track; cameraEnabled = true;
+      try { onVideo(String(uid), videoTrack, true); } catch {}
+      emit('connected', 'Камера включена.');
+      return true;
+    }
+    const oldTrack = videoTrack;
+    videoTrack = null; cameraEnabled = false;
+    try { if (oldTrack) await client.unpublish(oldTrack); } catch (error) { console.warn('Agora camera unpublish', error); }
+    try { onVideo(String(uid), null, false); } catch {}
+    try { oldTrack?.close(); } catch {}
+    try { oldVideoTrack?.close(); } catch {}
+    emit('connected', 'Камера выключена.');
+    return false;
+  }
+
+  async function switchCamera() {
+    if (!cameraEnabled || !videoTrack) throw new Error('Сначала включите камеру.');
+    const AgoraRTC = await loadSdk();
+    const devices = await AgoraRTC.getCameras();
+    if (!devices || devices.length < 2) throw new Error('Другая камера не найдена.');
+    const current = videoTrack.getTrackLabel?.() || '';
+    const index = devices.findIndex(device => device.label === current);
+    const next = devices[(index + 1 + devices.length) % devices.length];
+    await videoTrack.setDevice(next.deviceId);
+    return next.label || 'Камера переключена';
+  }
+
   async function toggleMute() {
     if (!connected || !audioTrack) throw new Error('Сначала подключитесь к голосовому чату.');
     const nextMuted = !muted;
@@ -318,8 +367,12 @@ export function createAgoraVoiceController({
     operationId++;
     const oldClient = client;
     const oldTrack = audioTrack;
+    const oldVideoTrack = videoTrack;
+    const oldUid = uid;
+    const oldRemoteVideoUsers = [...remoteVideoUsers];
     client = null;
     audioTrack = null;
+    videoTrack = null; cameraEnabled = false; remoteVideoUsers.clear();
     connected = false;
     joining = false;
     muted = false;
@@ -328,7 +381,9 @@ export function createAgoraVoiceController({
     channel = '';
     speakers.clear();
     try { onSpeakers([]); } catch {}
+    try { for (const videoUid of oldRemoteVideoUsers) onVideo(videoUid, null, false); if (oldUid) onVideo(String(oldUid), null, false); } catch {}
     try { oldTrack?.close(); } catch {}
+    try { oldVideoTrack?.close(); } catch {}
     try { if (oldClient) await oldClient.leave(); } catch (error) { console.warn('Agora leave failed:', error); }
     emit('idle', silent ? '' : 'Вы отключились от голосового чата.');
   }
@@ -338,9 +393,12 @@ export function createAgoraVoiceController({
     join,
     leave,
     toggleMute,
+    toggleCamera,
+    switchCamera,
     isConnected: () => connected,
     isJoining: () => joining,
     isMuted: () => muted,
+    isCameraEnabled: () => cameraEnabled,
     getSpeakers: () => [...speakers],
   };
 }
