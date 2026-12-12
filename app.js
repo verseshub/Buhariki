@@ -1,6 +1,6 @@
 import { createAgoraVoiceController } from './agora-voice.js';
 const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
-const APP_VERSION='0.2.5';
+const APP_VERSION='0.2.6';
 const IDLE_TIMEOUT_MS=15*60*1000;
 const STALE_GRACE_MS=30000;
 const ACTIVITY_WRITE_THROTTLE_MS=5000;
@@ -191,10 +191,8 @@ async function claimOrphanedHost(){
  if(!inRoom()||!state.fb||state.hostRecoveryInFlight)return false;
  const oldHost=state.roomMeta?.hostUid;if(!oldHost||state.seats[oldHost])return false;
  state.hostRecoveryInFlight=true;
- const {D,db}=state.fb,activeHostRef=D.ref(db,`buhariki/v1/activeCodes/${state.roomCode}/hostUid`),rootRef=D.ref(db);
+ const {D,db}=state.fb,rootRef=D.ref(db);
  try{
-  const activeTx=await D.runTransaction(activeHostRef,old=>{if(old===state.uid)return old;if(old&&state.seats[old])return;return state.uid},{applyLocally:false});
-  if(!activeTx.committed)return false;
   await D.update(rootRef,{
    [`buhariki/v1/activeCodes/${state.roomCode}/hostUid`]:state.uid,
    [roomPath(state.roomCode,'meta/hostUid')]:state.uid,
@@ -205,10 +203,9 @@ async function claimOrphanedHost(){
 }
 async function resetEmptyRoomSession(code){
  if(!state.fb||!code)return;
- const {D,db}=state.fb,activeHostRef=D.ref(db,`buhariki/v1/activeCodes/${code}/hostUid`);
- state.firebaseStage='передача ведущего: транзакция activeCodes/hostUid';
- const hostTx=await D.runTransaction(activeHostRef,old=>{if(old===state.uid)return old;if(old&&state.seats[old])return;return state.uid},{applyLocally:false});
- if(!hostTx.committed)throw new Error('Не удалось назначить ведущего для нового застолья.');
+ const {D,db}=state.fb;
+ // Server rules authorize the atomic write only for an eligible seated member.
+ // No separate transaction on the private activeCodes index.
  state.firebaseStage='передача ведущего: запись activeCodes/hostUid и rooms/meta';
  await D.update(D.ref(db),{
   [`buhariki/v1/activeCodes/${code}/hostUid`]:state.uid,
@@ -317,7 +314,7 @@ async function joinRoom(){
     state.firebaseStage='очистка устаревших мест';await pruneStaleSeats(code,seats,presence);
     seats=(await D.get(D.ref(db,roomPath(code,'seats')))).val()||{};
     const now=serverNow();
-    const liveHumans=Object.entries(seats).filter(([uid,seat])=>!seat?.isAI&&!seatIsStale(uid,seat,presence,now));
+    const liveHumans=Object.values(seats).filter(seat=>seat?.uid&&!seat.isAI&&!seatIsStale(seat.uid,seat,presence,now));
     const emptySession=liveHumans.length===0;
     state.firebaseStage='регистрация присутствия устройства';await armPresenceConnection(code);
     let mySlot;
@@ -329,7 +326,13 @@ async function joinRoom(){
       state.firebaseStage='занятие места за столом';mySlot=await claimSeatSlot(code,{uid:state.uid,name,avatar:state.profile.avatar,drink:currentDrink(),isAI:false,joinedAt:now});claimedSlot=mySlot;
     }
     state.roomCode=code;state.seatKeys[state.uid]=mySlot;state.lastActivityAt=now;state.lastActivityWriteAt=now;save(STORE.room,code);
-    if(emptySession){state.firebaseStage='передача ведущего пустого стола';await resetEmptyRoomSession(code);}
+    if(emptySession){
+      state.firebaseStage='повторная проверка участников';
+      const freshSeats=(await D.get(D.ref(db,roomPath(code,'seats')))).val()||{};
+      const freshMeta=(await D.get(D.ref(db,roomPath(code,'meta')))).val();
+      const otherHumans=Object.values(freshSeats).some(seat=>seat?.uid&&seat.uid!==state.uid&&!seat.isAI);
+      if(!otherHumans&&freshMeta?.status==='active'){state.seats=mapSeatSlots(freshSeats);state.firebaseStage='передача ведущего пустого стола';await resetEmptyRoomSession(code);}
+    }
     state.firebaseStage='сохранение профиля';await saveProfileCloud();state.firebaseStage='подключение обновлений стола';subscribeRoom(code);closeModal('room-modal');notice('Вы за столом! Добро пожаловать.');
   }catch(e){
     if(code&&claimedSlot&&state.fb){const {D,db}=state.fb;await D.remove(D.ref(db,roomPath(code,'seats/'+claimedSlot))).catch(()=>{})}
